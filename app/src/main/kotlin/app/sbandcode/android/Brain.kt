@@ -37,6 +37,7 @@ import app.sbandcode.android.engine.ClaudeCode
 import app.sbandcode.android.engine.Engine
 import app.sbandcode.android.engine.Linux
 import app.sbandcode.android.engine.ProjectGit
+import app.sbandcode.android.engine.SkillPackage
 import app.sbandcode.android.engine.Local
 import app.sbandcode.android.engine.EngineService
 import kotlinx.coroutines.CancellationException
@@ -1015,47 +1016,93 @@ class Brain(app: Application) : AndroidViewModel(app) {
 
     val skillsDir get() = File(engine.config, "skills")
 
-    suspend fun skills(): List<JSONObject> = api.get("/api/skill").optJSONArray("data").objects()
+    suspend fun skills(): List<JSONObject> {
+        val registered = try { api.get("/api/skill").optJSONArray("data").objects() }
+        catch (failure: CancellationException) { throw failure }
+        catch (_: Exception) { emptyList() }
+        return withContext(Dispatchers.IO) {
+            val bundled = SkillPackage.listBundleMembers(skillsDir).associateBy {
+                File(it.getString("path")).canonicalPath
+            }.toMutableMap()
+            val visible = registered.map { skill ->
+                val member = skill.str("path")?.let { bundled.remove(File(it).canonicalPath) }
+                if (member != null) skill.put("bundle", member.getString("bundle")).put("bundleID", member.getString("bundleID")) else skill
+            }
+            visible + bundled.values
+        }
+    }
 
     suspend fun mcpServers(): List<JSONObject> = api.get("/api/mcp").optJSONArray("data").objects()
 
-    /** A skill from a file: a SKILL.md alone, or a zip with one (and its scripts and references). */
-    suspend fun installSkill(uri: Uri, name: String) {
-        withContext(Dispatchers.IO) {
-            val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-            if (name.endsWith(".zip", true) || (bytes.size > 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte())) {
-                val entries = mutableListOf<Pair<String, ByteArray>>()
-                java.util.zip.ZipInputStream(bytes.inputStream()).use { z ->
-                    while (true) {
-                        val e = z.nextEntry ?: break
-                        if (!e.isDirectory && !e.name.contains("..")) entries += e.name to z.readBytes()
-                    }
+    suspend fun installSkill(uri: Uri, name: String): SkillPackage.Installed {
+        val result = withContext(Dispatchers.IO) {
+            val input = ctx.contentResolver.openInputStream(uri) ?: error(tr("Файл недоступен.", "File unavailable."))
+            SkillPackage.install(skillsDir, input.use { SkillPackage.read(it) }, name, remote = false)
+        }
+        refreshSkills()
+        return result
+    }
+
+    var skillInstallRevision by mutableStateOf(0)
+        private set
+
+    private suspend fun refreshSkills() {
+        try { api.post("/api/location/reload") }
+        catch (failure: CancellationException) { throw failure }
+        catch (_: Exception) { /* The skill is already on disk and will be picked up when the engine starts. */ }
+        skillInstallRevision++
+    }
+
+    var skillStatus by mutableStateOf<String?>(null)
+        private set
+    var installingSkill by mutableStateOf(false)
+        private set
+
+    fun isSkillCommand(text: String): Boolean =
+        Regex("""(?i)^(/skill|скилл?)(?=\s|$)""").containsMatchIn(text.trim())
+
+    fun installChatSkill(command: String) {
+        if (installingSkill) return
+        val address = command.trim().split(Regex("""\s+"""), limit = 2).getOrNull(1)
+        if (address == null) {
+            skillStatus = tr("Использование: /skill <ссылка на GitHub, файл или ZIP>", "Usage: /skill <GitHub link, file or ZIP>")
+            return
+        }
+        installingSkill = true
+        skillStatus = tr("Скачиваю скилл…", "Downloading skill…")
+        viewModelScope.launch {
+            try {
+                val installed = withContext(Dispatchers.IO) {
+                    SkillPackage.installFromUrl(skillsDir, address)
                 }
-                val skill = entries.map { it.first }.filter { it.substringAfterLast('/') == "SKILL.md" }.minByOrNull { it.count { c -> c == '/' } }
-                    ?: error(tr("В архиве нет SKILL.md", "There's no SKILL.md in the archive"))
-                val root = skill.substringBeforeLast('/', "")
-                val folder = File(skillsDir, root.substringAfterLast('/').ifEmpty { name.substringBeforeLast('.') })
-                folder.deleteRecursively()
-                for ((path, data) in entries) {
-                    if (root.isNotEmpty() && !path.startsWith("$root/")) continue
-                    val out = File(folder, path.removePrefix(if (root.isEmpty()) "" else "$root/"))
-                    out.parentFile?.mkdirs()
-                    out.writeBytes(data)
-                }
-            } else {
-                val text = bytes.toString(Charsets.UTF_8)
-                val title = Regex("(?m)^name:\\s*[\"']?([^\"'\\n]+)").find(text)?.groupValues?.get(1)?.trim()
-                    ?: name.substringBeforeLast('.').takeIf { it != "SKILL" } ?: "skill"
-                val folder = File(skillsDir, title.lowercase().replace(Regex("[^a-z0-9._-]+"), "-"))
-                folder.mkdirs()
-                File(folder, "SKILL.md").writeText(text)
+                refreshSkills()
+                val (title, count, bundle) = installed
+                skillStatus = if (bundle) tr(
+                    "Набор «$title» установлен. Скиллов в наборе: $count.",
+                    "Bundle '$title' installed with $count skills.",
+                ) else tr("Скилл «$title» установлен. Он доступен в «Инструменты → Скиллы и MCP».",
+                    "Skill '$title' installed. Find it under Tools → Skills and MCP.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                skillStatus = e.message ?: tr("Не удалось установить скилл.", "Could not install the skill.")
+            } finally {
+                installingSkill = false
             }
         }
-        reload()
+    }
+
+    fun dismissSkillStatus() {
+        if (!installingSkill) skillStatus = null
     }
 
     /** Only the skills that live in the app's own skills folder can be removed from here. */
-    fun removable(skillPath: String) = File(skillPath).absolutePath.startsWith(skillsDir.absolutePath + "/")
+    fun removable(skillPath: String): Boolean = runCatching {
+        val file = File(skillPath)
+        file.name == "SKILL.md" && file.isFile && file.canonicalFile == file.absoluteFile &&
+            file.parentFile?.canonicalFile != skillsDir.canonicalFile &&
+            file.canonicalFile.toPath().startsWith(skillsDir.canonicalFile.toPath())
+    }.getOrDefault(false)
 
     suspend fun removeSkill(skillPath: String) {
         if (!removable(skillPath)) return

@@ -349,6 +349,8 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                     brain.resend(e, editedText)
                     editing = null
                     editedText = ""
+                } else if (brain.isSkillCommand(text)) {
+                    brain.installChatSkill(text)
                 } else {
                     brain.send(text, pictures.toList())
                     text = ""
@@ -400,6 +402,16 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
             }
         }, confirmButton = { TextButton({ showTemplates = false }) { Text(tr("Закрыть", "Close")) } })
 
+    brain.skillStatus?.let { status ->
+        AlertDialog(
+            onDismissRequest = brain::dismissSkillStatus,
+            title = { Text(tr("Установка скиллов", "Install skills")) },
+            text = { Text(status) },
+            confirmButton = { TextButton(brain::dismissSkillStatus, enabled = !brain.installingSkill) {
+                Text(tr("Закрыть", "Close"))
+            } },
+        )
+    }
     if (picker) ModelSheet(brain) { picker = false }
     if (showQueue && id != null) FollowUpQueue(brain, id) { showQueue = false }
     Asks(brain)
@@ -829,7 +841,9 @@ private fun Composer(
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(6)) { onPick(it) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { onFiles(it) }
     val hasAttachments = editing?.files?.isNotEmpty() ?: pictures.isNotEmpty()
-    val canSend = brain.ready && model != null && (text.isNotBlank() || hasAttachments)
+    val skillCommand = editing == null && brain.isSkillCommand(text)
+    val canSend = if (skillCommand) !brain.installingSkill
+        else brain.ready && model != null && (text.isNotBlank() || hasAttachments)
     var extras by remember { mutableStateOf(false) }
     Box(
         Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 12.dp, end = 12.dp, bottom = 6.dp)
