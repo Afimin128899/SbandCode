@@ -28,6 +28,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -86,6 +87,10 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
     var servers by remember { mutableStateOf<List<JSONObject>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var address by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("") }
+    var installResult by remember { mutableStateOf<String?>(null) }
+    var installError by remember { mutableStateOf<String?>(null) }
 
     fun work(block: suspend () -> Unit) {
         busy = true
@@ -96,12 +101,23 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
         }
     }
 
-    LaunchedEffect(round) {
+    LaunchedEffect(round, brain.skillInstallRevision) {
         skills = runCatching { brain.skills() }.getOrDefault(emptyList())
         servers = runCatching { brain.mcpServers() }.getOrDefault(emptyList())
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) work { brain.installSkill(uri, nameOf(context, uri)) }
+        if (uri != null) work {
+            installResult = null
+            installError = null
+            try {
+                val result = brain.installSkill(uri, nameOf(context, uri))
+                installResult = tr("Установлено скиллов: ${result.count}", "Skills installed: ${result.count}")
+            } catch (failure: kotlinx.coroutines.CancellationException) {
+                throw failure
+            } catch (failure: Exception) {
+                installError = failure.message ?: tr("Не удалось открыть пакет", "Could not open the package")
+            }
+        }
     }
 
     Page(tr("Скиллы и MCP", "Skills and MCP"), back, actions = {
@@ -109,32 +125,55 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
         else IconButton({ round++ }) { Icon(Icons.Outlined.Refresh, tr("Обновить", "Refresh")) }
     }) { mod ->
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            Section(tr("Скиллы", "Skills"))
-            Text(tr("Инструкции, которые модель подгружает сама, когда они к месту: SKILL.md или архив .zip со SKILL.md внутри, как для Claude Code и opencode.",
-                "Instructions the model loads by itself when they fit: a SKILL.md or a .zip with a SKILL.md inside, as for Claude Code and opencode."),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp))
-            val list = skills
-            if (list == null) CircularProgressIndicator(Modifier.padding(24.dp).size(22.dp), strokeWidth = 2.dp)
-            else if (list.isEmpty()) Text(tr("Скиллов пока нет", "No skills yet"), color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp))
-            for (s in list.orEmpty()) Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(s.str("name") ?: s.str("id") ?: "?", style = MaterialTheme.typography.bodyLarge)
-                    s.str("description")?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).graphitePanel().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(tr("Добавить скиллы", "Add skills"), style = MaterialTheme.typography.titleLarge)
+                OutlinedTextField(address, { address = it; installError = null; installResult = null; brain.dismissSkillStatus() },
+                    label = { Text(tr("Ссылка на GitHub или ZIP", "GitHub or ZIP link")) },
+                    singleLine = true, enabled = !brain.installingSkill, modifier = Modifier.fillMaxWidth())
+                Button({
+                    installError = null
+                    installResult = null
+                    brain.installChatSkill("/skill " + address.trim())
+                }, enabled = address.isNotBlank() && !busy && !brain.installingSkill, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (brain.installingSkill) tr("Устанавливаю…", "Installing…") else tr("Установить по ссылке", "Install from link"))
                 }
-                val path = s.str("path").orEmpty()
-                if (brain.removable(path)) IconButton({ work { brain.removeSkill(path) } }) {
-                    Icon(Icons.Outlined.Delete, tr("Удалить", "Delete"))
+                OutlinedButton({ brain.dismissSkillStatus(); pick.launch(arrayOf("*/*")) },
+                    enabled = !busy && !brain.installingSkill, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.FileUpload, null, Modifier.size(18.dp))
+                    Text(tr("Выбрать файл или ZIP", "Choose file or ZIP"), Modifier.padding(start = 8.dp))
+                }
+                (installError ?: installResult ?: brain.skillStatus)?.let {
+                    Text(it, color = if (installError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            OutlinedButton({ pick.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                Icon(Icons.Outlined.FileUpload, null, Modifier.size(18.dp))
-                Text(tr("Добавить скилл из файла", "Add a skill from a file"), Modifier.padding(start = 8.dp))
+            val installed = skills
+            Section(installed?.let { tr("Установленные (${it.size})", "Installed (${it.size})") } ?: tr("Установленные", "Installed"))
+            if (installed == null) CircularProgressIndicator(Modifier.padding(24.dp).size(22.dp), strokeWidth = 2.dp)
+            else if (installed.isEmpty()) Text(tr("Здесь появятся установленные скиллы", "Installed skills will appear here"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp))
+            if (!installed.isNullOrEmpty()) {
+                OutlinedTextField(filter, { filter = it }, label = { Text(tr("Найти скилл", "Find a skill")) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
+                val matching = installed.filter { (it.str("name").orEmpty() + " " + it.str("bundle").orEmpty()).contains(filter.trim(), ignoreCase = true) }
+                if (matching.isEmpty()) Text(tr("Совпадений нет", "No matches"), Modifier.padding(horizontal = 24.dp))
+                for ((bundle, members) in matching.groupBy { it.str("bundle") }) {
+                    bundle?.let { Section(it) }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).graphitePanel()) {
+                        for (skill in members) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(skill.str("name") ?: skill.str("id") ?: "?", style = MaterialTheme.typography.titleSmall)
+                                skill.str("description")?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                            }
+                            val path = skill.str("path").orEmpty()
+                            if (brain.removable(path)) IconButton({ work { brain.removeSkill(path) } }, enabled = !busy && !brain.installingSkill) {
+                                Icon(Icons.Outlined.Delete, tr("Удалить", "Delete"))
+                            }
+                        }
+                    }
+                }
             }
 
             Section("MCP")
