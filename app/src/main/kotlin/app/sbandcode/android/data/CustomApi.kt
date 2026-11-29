@@ -8,7 +8,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
 
-data class CustomApi(val name: String = "", val address: String = "", val key: String = "", val models: List<String> = emptyList()) {
+data class CustomApi(val name: String = "", val address: String = "", val key: String = "", val models: List<String> = emptyList(),
+    val context: Int = 32768, val output: Int = 4096, val tools: Boolean = false, val images: Boolean = false) {
     fun endpoint(): String {
         val uri = runCatching { URI(address.trim()) }.getOrNull()
         require(uri != null && uri.scheme in setOf("http", "https") && uri.host != null &&
@@ -20,6 +21,7 @@ data class CustomApi(val name: String = "", val address: String = "", val key: S
     }
 
     fun config(previous: JSONObject?): JSONObject {
+        require(context >= 1024 && output > 0 && output <= context) { tr("Проверьте лимиты контекста и ответа", "Check context and output limits") }
         require(models.isNotEmpty() && models.all { it.isNotBlank() && '#' !in it && it.none(Char::isWhitespace) }) {
             tr("Укажите ID моделей, по одному на строку.", "Enter model IDs, one per line.")
         }
@@ -30,11 +32,15 @@ data class CustomApi(val name: String = "", val address: String = "", val key: S
         val before = provider.optJSONObject("models")
         val catalog = JSONObject()
         for (id in models.distinct()) {
-            catalog.put(id, before?.optJSONObject(id) ?: jsonOf(
+            val entry = before?.optJSONObject(id) ?: jsonOf(
                 "name" to id,
                 "limit" to jsonOf("context" to 32768, "output" to 4096),
                 "capabilities" to jsonOf("tools" to false, "input" to JSONArray().put("text"), "output" to JSONArray().put("text")),
-            ))
+            )
+            entry.put("limit", jsonOf("context" to context, "output" to output))
+            entry.put("capabilities", jsonOf("tools" to tools,
+                "input" to JSONArray().put("text").also { if (images) it.put("image") }, "output" to JSONArray().put("text")))
+            catalog.put(id, entry)
         }
         return provider.put("name", name.trim().ifBlank { tr("Свой API", "Custom API") })
             .put("package", "@opencode/ai/providers/openai-compatible")
@@ -69,12 +75,21 @@ data class CustomApi(val name: String = "", val address: String = "", val key: S
 
     companion object {
         const val ID = "sbandcode-custom"
+        fun slotId(slot: Int): String {
+            require(slot in 0..9)
+            return if (slot == 0) ID else "$ID-${slot + 1}"
+        }
 
         fun from(provider: JSONObject?): CustomApi {
             val settings = provider?.optJSONObject("settings")
+            val first = provider?.optJSONObject("models")?.let { m -> m.keys().asSequence().firstOrNull()?.let { m.optJSONObject(it) } }
             return CustomApi(provider?.str("name").orEmpty(), settings?.str("baseURL").orEmpty(),
                 settings?.str("apiKey")?.takeUnless { it == "local" }.orEmpty(),
-                provider?.optJSONObject("models")?.keys()?.asSequence()?.toList().orEmpty())
+                provider?.optJSONObject("models")?.keys()?.asSequence()?.toList().orEmpty(),
+                first?.optJSONObject("limit")?.optInt("context", 32768) ?: 32768,
+                first?.optJSONObject("limit")?.optInt("output", 4096) ?: 4096,
+                first?.optJSONObject("capabilities")?.optBoolean("tools") ?: false,
+                "image" in first?.optJSONObject("capabilities")?.optJSONArray("input").strings())
         }
     }
 }

@@ -219,6 +219,15 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 TextButton({ uri.openUri("https://github.com/Afimin128899/SbandCode") }) { Text(tr("О приложении", "About")) }
             }
             Spacer(Modifier.height(24.dp))
+            Column(Modifier.fillMaxWidth().graphitePanel().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(tr("О приложении", "About"), style = MaterialTheme.typography.labelLarge)
+                Text("SbandCode ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleLarge)
+                Text("@Afimin128899", color = MaterialTheme.colorScheme.primary)
+                Text(tr("Ваш помощник для кода и проектов", "Your assistant for code and projects"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton({ uri.openUri("https://github.com/Afimin128899/SbandCode") }) { Text("GitHub · Afimin128899/SbandCode") }
+            }
+            Spacer(Modifier.height(24.dp))
         }
     }
 

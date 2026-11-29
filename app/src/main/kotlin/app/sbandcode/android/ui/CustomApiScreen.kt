@@ -2,6 +2,10 @@ package app.sbandcode.android.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -51,10 +55,18 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var messageError by remember { mutableStateOf(false) }
     var keyVisible by remember { mutableStateOf(false) }
+    var slot by remember { mutableStateOf(0) }
+    var contextText by remember { mutableStateOf("32768") }
+    var outputText by remember { mutableStateOf("4096") }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(slot) {
+        ready = false
+        message = null
         try {
-            profile = brain.customApi()
+            profile = brain.customApi(slot)
+            contextText = profile.context.toString()
+            outputText = profile.output.toString()
+            keyVisible = false
             ids = profile.models.joinToString("\n")
             ready = true
         } catch (e: CancellationException) {
@@ -88,6 +100,11 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding()
             .padding(horizontal = 16.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Text(tr("Ваши подключения · до 10 API", "Your connections · up to 10 APIs"), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (index in 0..9) FilterChip(selected = slot == index, enabled = !working,
+                    onClick = { slot = index }, label = { Text("API ${index + 1}") })
+            }
             Text(tr("Подключите OpenAI-совместимый сервис. Модели появятся в выборе модели чата.",
                 "Connect an OpenAI-compatible service. Its models will appear in the chat model picker."),
                 style = MaterialTheme.typography.bodyMedium,
@@ -151,9 +168,32 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
                     }
                 }
             }
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(tr("Возможности моделей", "Model capabilities"), style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Лимиты применяются ко всем моделям этого подключения. Укажите значения, которые поддерживает ваш сервер.",
+                        "Limits apply to every model in this connection. Use values supported by your server."), style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(contextText, { contextText = it },
+                        label = { Text(tr("Контекст, токенов", "Context tokens")) }, enabled = edit, modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(outputText, { outputText = it },
+                        label = { Text(tr("Максимальный ответ, токенов", "Maximum output tokens")) }, enabled = edit, modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(tr("Инструменты агента", "Agent tools"), Modifier.weight(1f))
+                        Switch(profile.tools, { profile = profile.copy(tools = it) }, enabled = edit)
+                    }
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(tr("Изображения", "Images"), Modifier.weight(1f))
+                        Switch(profile.images, { profile = profile.copy(images = it) }, enabled = edit)
+                    }
+                }
+            }
             Button({
                 perform {
-                    brain.saveCustomApi(profile.copy(models = ids.lines().map(String::trim).filter(String::isNotEmpty)))
+                    val context = contextText.toIntOrNull() ?: error(tr("Укажите контекст числом", "Enter a numeric context limit"))
+                    val output = outputText.toIntOrNull() ?: error(tr("Укажите лимит ответа числом", "Enter a numeric output limit"))
+                    brain.saveCustomApi(profile.copy(models = ids.lines().map(String::trim).filter(String::isNotEmpty), context = context, output = output), slot)
                     message = tr("Сохранено. Модели доступны в выборе модели чата.", "Saved. Models are in the chat model picker.")
                 }
             }, enabled = edit && brain.ready && profile.address.isNotBlank() && ids.isNotBlank(),

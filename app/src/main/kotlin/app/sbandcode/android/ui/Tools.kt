@@ -137,11 +137,12 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(tr("РАСШИРЕНИЯ", "EXTENSIONS"), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text(tr("Новые возможности", "More capabilities"), style = MaterialTheme.typography.headlineSmall)
+                Text(tr("Библиотека скиллов", "Skill library"), style = MaterialTheme.typography.headlineSmall)
                 Text(tr("Скиллы обучают ассистента задачам, MCP подключает инструменты", "Skills guide the assistant; MCP connects tools"),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             ToolsLabel(tr("ДОБАВИТЬ СКИЛЛ", "ADD A SKILL"))
+            ExpandableSection(tr("Установить скиллы", "Install skills")) {
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(tr("GitHub или файл", "GitHub or file"), style = MaterialTheme.typography.titleMedium)
@@ -166,6 +167,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                     Text(it, color = if (installError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall)
                 }
+            }
             }
             val installed = skills
             ToolsLabel(installed?.let { tr("УСТАНОВЛЕННЫЕ · ${it.size}", "INSTALLED · ${it.size}") }

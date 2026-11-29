@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -129,6 +130,8 @@ fun ProfilesScreen(brain: Brain, back: () -> Unit) {
     Page(tr("Профили проектов", "Project profiles"), back) { mod ->
         LazyColumn(mod.navigationBarsPadding().imePadding().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
+                WorkspaceIntro(tr("Отдельные настройки для каждого проекта", "Settings for each project"),
+                    tr("Сохраните модель и разрешения для выбранной папки.", "Save a model and permissions for the selected folder."))
                 Text(tr("ТЕКУЩАЯ ПАПКА", "CURRENT FOLDER"), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary)
                 Text(brain.folderLabel(current), style = MaterialTheme.typography.titleMedium)
@@ -264,6 +267,8 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
     Page("Git", back) { mod ->
         LazyColumn(mod.navigationBarsPadding().imePadding().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
+                WorkspaceIntro(tr("Репозиторий проекта", "Project repository"),
+                    tr("Проверьте файлы, сохраните коммит и отправьте ветку на GitHub.", "Review files, commit changes and push your branch to GitHub."))
                 Text(tr("РАБОЧАЯ ПАПКА", "WORKSPACE"), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary)
                 Text(directory.absolutePath, style = MaterialTheme.typography.bodySmall,
@@ -491,20 +496,25 @@ fun ChangesScreen(brain: Brain, back: () -> Unit) {
             problem = e.message ?: e.toString()
         }
     }
-    Page(tr("Правки агента", "Agent changes"), back) { mod ->
+    Page(tr("Изменения в чате", "Chat changes"), back) { mod ->
         LazyColumn(mod.navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
             item {
-                Text(tr("Файлы последнего ответа", "Files changed in the latest turn"))
+                WorkspaceIntro(tr("Изменения проекта", "Project changes"),
+                    tr("Выберите файл, чтобы посмотреть патч или отменить правку.", "Select a file to review its patch or revert the change."))
+                Text(tr("Файлы последнего ответа", "Files changed in the latest turn"), style = MaterialTheme.typography.titleMedium)
                 TextButton({ version++ }) { Text(tr("Обновить", "Refresh")) }
                 if (files == null && problem == null) CircularProgressIndicator()
                 if (files?.isEmpty() == true) Text(tr("Правок нет", "No changes"))
                 problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
             items(files.orEmpty()) { file ->
-                TextButton({ selected = file }, Modifier.fillMaxWidth()) {
-                    Text("${file.optString("file")}  +${file.optInt("additions")}  −${file.optInt("deletions")}")
+                Surface(onClick = { selected = file }, color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(file.optString("file"), style = MaterialTheme.typography.titleSmall)
+                        Text("+${file.optInt("additions")}   −${file.optInt("deletions")}", color = MaterialTheme.colorScheme.primary)
+                    }
                 }
-                HorizontalDivider()
             }
         }
     }
@@ -586,6 +596,10 @@ fun PreviewScreen(brain: Brain, back: () -> Unit) {
     var error by remember { mutableStateOf(false) }
     Page(tr("Веб-предпросмотр", "Web preview"), back) { mod ->
         Column(mod.navigationBarsPadding().imePadding().fillMaxSize()) {
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                WorkspaceIntro(tr("Проект в браузере", "Your project in the browser"),
+                    tr("Запустите сервер проекта и укажите его локальный адрес.", "Start your project server and enter its local address."))
+            }
             OutlinedTextField(address, { address = it; error = false },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
                 label = { Text(tr("Адрес локального сервера", "Local server URL")) }, isError = error)

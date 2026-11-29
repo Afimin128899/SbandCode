@@ -1169,14 +1169,15 @@ class Brain(app: Application) : AndroidViewModel(app) {
         else JSONObject(text.lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n"))
     }
 
-    suspend fun customApi(): CustomApi = CustomApi.from(readConfig().optJSONObject("providers")?.optJSONObject(CustomApi.ID))
+    suspend fun customApi(slot: Int = 0): CustomApi = CustomApi.from(readConfig().optJSONObject("providers")?.optJSONObject(CustomApi.slotId(slot)))
 
-    suspend fun saveCustomApi(profile: CustomApi) {
+    suspend fun saveCustomApi(profile: CustomApi, slot: Int = 0) {
+        val providerId = CustomApi.slotId(slot)
         val config = readConfig()
         val providers = config.optJSONObject("providers") ?: JSONObject().also { config.put("providers", it) }
-        providers.put(CustomApi.ID, profile.config(providers.optJSONObject(CustomApi.ID)))
+        providers.put(providerId, profile.config(providers.optJSONObject(providerId)))
         saveConfig(config.toString(2))
-        val loaded = models.filter { it.provider == CustomApi.ID }.map { it.id }.toSet()
+        val loaded = models.filter { it.provider == providerId }.map { it.id }.toSet()
         check(loaded == profile.models.toSet()) {
             tr("Настройки сохранены. Перезапустите OpenCode, чтобы обновить список моделей.",
                 "Settings saved. Restart OpenCode to refresh the model list.")

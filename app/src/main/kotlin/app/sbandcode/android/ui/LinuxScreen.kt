@@ -84,7 +84,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Outlined.Terminal, null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Alpine Linux", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Среда разработки", "Development environment"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 }
                 Text(tr("Команды агента и ваша консоль в отдельной среде. Можно ставить Python, Node, Git и другие пакеты.",
                     "A separate environment for agent commands and your console. Install Python, Node, Git and other packages."),
