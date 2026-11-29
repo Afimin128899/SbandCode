@@ -32,21 +32,20 @@ import app.sbandcode.android.tr
 fun WorkspaceScreen(brain: Brain, back: () -> Unit) {
     Page(tr("Инструменты", "Tools"), back) { modifier ->
         Column(modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            Section(tr("Проект", "Project"))
-            if (brain.open != null) ToolLink(brain, "changes", Icons.Outlined.Description,
-                tr("Правки агента", "Agent changes"), tr("Список файлов и diff текущего чата", "Files and diff for the current chat"))
             ToolLink(brain, "git", Icons.Outlined.AccountTree, "Git",
                 tr("Коммиты, ветки и отправка на GitHub", "Commits, branches and push to GitHub"))
+            if (brain.open != null) ToolLink(brain, "changes", Icons.Outlined.Description,
+                tr("Правки агента", "Agent changes"), tr("Файлы и diff текущего чата", "Files and diff for the current chat"))
+            ToolLink(brain, "tools", Icons.Outlined.Code, tr("Скиллы", "Skills"),
+                tr("Установить по ссылке или из файла", "Install from a link or file"))
             ToolLink(brain, "preview", Icons.Outlined.Language, tr("Веб-предпросмотр", "Web preview"),
-                tr("Открыть локальный сайт", "Open a local site"))
-            ToolLink(brain, "profiles", Icons.Outlined.FolderOpen, tr("Профили проектов", "Project profiles"),
-                tr("Папки, модели и разрешения", "Folders, models and permissions"))
-            Section(tr("Среда", "Environment"))
-            ToolLink(brain, "linux", Icons.Outlined.Terminal, "Linux",
-                if (brain.linux.installed) tr("Параметры и терминал Alpine", "Alpine settings and terminal")
-                else tr("Установить Alpine", "Install Alpine"))
-            ToolLink(brain, "tools", Icons.Outlined.Code, tr("Скиллы и MCP", "Skills and MCP"),
-                tr("Управление расширениями агента", "Manage agent extensions"))
+                tr("Локальный сайт и его консоль", "Local site and console"))
+            ExpandableSection(tr("Дополнительные инструменты", "More tools")) {
+                ToolLink(brain, "profiles", Icons.Outlined.FolderOpen, tr("Профили проектов", "Project profiles"),
+                    tr("Папки, модели и разрешения", "Folders, models and permissions"))
+                ToolLink(brain, "linux", Icons.Outlined.Terminal, "Linux",
+                    if (brain.linux.installed) tr("Терминал Alpine", "Alpine terminal") else tr("Установить Alpine", "Install Alpine"))
+            }
         }
     }
 }

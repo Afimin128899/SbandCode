@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ListItem
@@ -37,11 +41,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.sbandcode.android.BuildConfig
 import app.sbandcode.android.Brain
@@ -99,8 +103,6 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 for ((destination, label) in listOf(
                     "custom-api" to tr("Свой API и модели", "Custom API and models"),
                     "providers" to tr("Провайдеры и ключи API", "Providers and API keys"),
-                    "local" to tr("Локальные модели", "Local models"),
-                    "limits" to tr("Лимиты и использование", "Limits and usage"),
                 )) {
                     ListItem(headlineContent = { Text(label) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -125,20 +127,6 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 Text(tr("Уведомления о завершении и разрешениях", "Completion and permission notifications"))
             }
 
-            Section(tr("Правила для модели", "Rules for the model"))
-            Text(tr("Общий AGENTS.md opencode: что модель должна помнить в каждом чате.",
-                "opencode's global AGENTS.md: what the model keeps in mind in every chat."),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
-            rules?.let { r ->
-                OutlinedTextField(r, { rules = it }, minLines = 3, maxLines = 12,
-                    placeholder = { Text(tr("Например: отвечай кратко и по-русски", "For example: answer briefly")) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp))
-                TextButton({ scope.launch { runCatching { brain.saveRules(r) } } }, Modifier.padding(start = 12.dp)) {
-                    Text(tr("Сохранить правила", "Save the rules"))
-                }
-            }
-
             Section(tr("Файлы", "Files"))
             var folders by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth().clickable { folders = true }.padding(horizontal = 24.dp, vertical = 10.dp),
@@ -150,42 +138,53 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 }
             }
             if (folders) FolderDialog(brain) { folders = false }
-            Section(tr("Данные", "Data"))
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton({ backup.launch("SbandCode-chats.json") },
-                    enabled = brain.ready && !transferring && brain.sessions.isNotEmpty()) {
-                    Text(tr("Сохранить все чаты", "Back up all chats"))
+            ExpandableSection(tr("Резервная копия чатов", "Chat backup")) {
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton({ backup.launch("SbandCode-chats.json") },
+                        enabled = brain.ready && !transferring && brain.sessions.isNotEmpty()) {
+                        Text(tr("Сохранить все чаты", "Back up all chats"))
+                    }
+                    OutlinedButton({ restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                        enabled = brain.ready && !transferring) {
+                        Text(tr("Восстановить чаты из копии", "Restore chats from backup"))
+                    }
+                    if (transferring) Text(tr("Обработка чатов…", "Processing chats…"))
+                    transferMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                OutlinedButton({ restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-                    enabled = brain.ready && !transferring) {
-                    Text(tr("Восстановить чаты из копии", "Restore chats from backup"))
-                }
-                if (transferring) Text(tr("Обработка чатов…", "Processing chats…"))
-                transferMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                OutlinedButton({ brain.screens.add("config") }) { Text(tr("Настройки opencode (opencode.json)", "opencode settings (opencode.json)")) }
-                OutlinedButton({ brain.restart() }) { Text(tr("Перезапустить opencode", "Restart opencode")) }
-                OutlinedButton({ wipe = true }, enabled = brain.sessions.isNotEmpty()) { Text(tr("Удалить все чаты", "Delete every chat")) }
             }
 
-            Section(tr("О приложении", "About"))
-            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Logo(44)
-                    Column(Modifier.padding(start = 14.dp)) {
-                        Text("SbandCode ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Afimin128899", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ExpandableSection(tr("Дополнительно", "Advanced")) {
+                TextButton({ brain.screens.add("local") }, Modifier.padding(start = 12.dp)) {
+                    Text(tr("Локальные модели", "Local models"))
+                }
+                TextButton({ brain.screens.add("limits") }, Modifier.padding(start = 12.dp)) {
+                    Text(tr("Лимиты и использование", "Limits and usage"))
+                }
+                Section(tr("Правила для модели", "Rules for the model"))
+                Text(tr("Общий AGENTS.md opencode: что модель должна помнить в каждом чате.",
+                    "opencode's global AGENTS.md: what the model keeps in mind in every chat."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+                rules?.let { r ->
+                    OutlinedTextField(r, { rules = it }, minLines = 3, maxLines = 12,
+                        placeholder = { Text(tr("Например: отвечай кратко и по-русски", "For example: answer briefly")) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                    TextButton({ scope.launch { runCatching { brain.saveRules(r) } } }, Modifier.padding(start = 12.dp)) {
+                        Text(tr("Сохранить правила", "Save the rules"))
                     }
                 }
-                Text(tr("Внутри работает настоящий opencode 2.2.5 (MIT), собранный под Android на официальном Bun. Ключи и чаты хранятся только на телефоне.",
-                    "Inside runs real opencode 2.2.5 (MIT), built for Android on the official Bun. Keys and chats stay on the phone."),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(tr("Лицензия MIT", "MIT license"),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton({ uri.openUri("https://github.com/Afimin128899/SbandCode") }) { Text("GitHub") }
-                    TextButton({ uri.openUri("https://opencode.ai") }) { Text("opencode.ai") }
-                    TextButton({ uri.openUri("https://models.dev") }) { Text("models.dev") }
+
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton({ brain.screens.add("config") }) { Text(tr("Конфигурация OpenCode", "OpenCode configuration")) }
+                    OutlinedButton({ brain.restart() }) { Text(tr("Перезапустить OpenCode", "Restart OpenCode")) }
+                    OutlinedButton({ wipe = true }, enabled = brain.sessions.isNotEmpty()) { Text(tr("Удалить все чаты", "Delete every chat")) }
                 }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("SbandCode ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton({ uri.openUri("https://github.com/Afimin128899/SbandCode") }) { Text(tr("О приложении", "About")) }
             }
             Spacer(Modifier.height(32.dp))
         }
@@ -198,4 +197,19 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
         confirmButton = { TextButton({ brain.sessions.toList().forEach { brain.delete(it) }; wipe = false }) { Text(tr("Удалить", "Delete")) } },
         dismissButton = { TextButton({ wipe = false }) { Text(tr("Отмена", "Cancel")) } },
     )
+}
+
+
+@Composable
+internal fun ExpandableSection(title: String, content: @Composable () -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(title) },
+        trailingContent = { Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+            if (expanded) tr("Свернуть", "Collapse") else tr("Развернуть", "Expand")) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            .graphitePanel().clickable { expanded = !expanded },
+    )
+    if (expanded) content()
 }
