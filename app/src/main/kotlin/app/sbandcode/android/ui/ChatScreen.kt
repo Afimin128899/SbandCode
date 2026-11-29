@@ -5,6 +5,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -736,16 +740,24 @@ private fun WorkStage(
     content: @Composable () -> Unit,
 ) {
     val accent = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val markerColor by animateColorAsState(
+        if (active) MaterialTheme.colorScheme.primaryContainer else accent, tween(220), label = "stage color",
+    )
+    val markerScale = animateFloatAsState(if (active) 1.12f else 1f, tween(220), label = "stage marker")
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.width(22.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.fillMaxHeight().width(2.dp).background(accent.copy(alpha = 0.35f)))
-            Surface(Modifier.padding(top = 11.dp).size(20.dp), shape = CircleShape,
-                color = if (active) MaterialTheme.colorScheme.primaryContainer else accent) {
-                Box(contentAlignment = Alignment.Center) {
-                    when {
-                        active -> CircularProgressIndicator(Modifier.size(12.dp), color = accent, strokeWidth = 2.dp)
-                        failed -> Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onError)
-                        else -> Icon(Icons.Outlined.TaskAlt, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            Surface(Modifier.padding(top = 11.dp).size(20.dp).graphicsLayer {
+                scaleX = markerScale.value
+                scaleY = markerScale.value
+            }, shape = CircleShape, color = markerColor) {
+                Crossfade(active to failed, animationSpec = tween(160), label = "stage status") { (running, error) ->
+                    Box(contentAlignment = Alignment.Center) {
+                        when {
+                            running -> CircularProgressIndicator(Modifier.size(12.dp), color = accent, strokeWidth = 2.dp)
+                            error -> Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onError)
+                            else -> Icon(Icons.Outlined.TaskAlt, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                        }
                     }
                 }
             }

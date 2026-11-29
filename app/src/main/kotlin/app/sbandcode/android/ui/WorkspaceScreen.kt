@@ -20,6 +20,13 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,6 +59,9 @@ fun WorkspaceScreen(brain: Brain, back: () -> Unit) {
 
 @Composable
 private fun ToolLink(brain: Brain, route: String, icon: ImageVector, title: String, detail: String) {
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val scale = animateFloatAsState(if (pressed) 0.98f else 1f, tween(130), label = "tool press")
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -59,6 +69,7 @@ private fun ToolLink(brain: Brain, route: String, icon: ImageVector, title: Stri
         trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .graphitePanel().clickable { brain.screens.add(route) },
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+            .graphitePanel().clickable(interactionSource = interactions, indication = null) { brain.screens.add(route) },
     )
 }

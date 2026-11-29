@@ -11,6 +11,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -47,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
@@ -142,7 +147,14 @@ private fun Root(brain: Brain) {
             Box(Modifier.weight(1f).then(
                 if (showTabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier,
             )) {
-                AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { screen ->
+                AnimatedContent(top, transitionSpec = {
+                    val tabs = listOf(null, "workspace", "settings")
+                    val from = tabs.indexOf(initialState)
+                    val to = tabs.indexOf(targetState)
+                    val direction = if (to in 0 until from || (to >= 0 && from < 0)) -1 else 1
+                    (fadeIn(tween(210)) + slideInHorizontally(tween(240)) { direction * it / 12 }) togetherWith
+                        (fadeOut(tween(125)) + slideOutHorizontally(tween(190)) { -direction * it / 16 })
+                }, label = "screen") { screen ->
                     val back = { if (brain.screens.isNotEmpty()) brain.screens.removeAt(brain.screens.lastIndex) }
                     when {
                         screen == null -> saved.SaveableStateProvider("chat") {
@@ -187,7 +199,10 @@ private fun Root(brain: Brain) {
                                     if (route != null) brain.screens.add(route)
                                 }
                             },
-                            icon = { Icon(icon, null) },
+                            icon = {
+                                val scale = animateFloatAsState(if (top == route) 1.12f else 1f, tween(180), label = "tab icon")
+                                Icon(icon, null, Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value })
+                            },
                             label = { Text(label) },
                             colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.surfaceContainerHighest),
                         )

@@ -1,6 +1,14 @@
 package app.sbandcode.android.ui
 
 import android.Manifest
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -20,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
@@ -203,13 +210,20 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
 @Composable
 internal fun ExpandableSection(title: String, content: @Composable () -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val rotation = animateFloatAsState(if (expanded) 180f else 0f, tween(190), label = "expand arrow")
     ListItem(
         headlineContent = { Text(title) },
-        trailingContent = { Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-            if (expanded) tr("Свернуть", "Collapse") else tr("Развернуть", "Expand")) },
+        trailingContent = {
+            Icon(Icons.Outlined.ExpandMore, if (expanded) tr("Свернуть", "Collapse") else tr("Развернуть", "Expand"),
+                Modifier.graphicsLayer { rotationZ = rotation.value })
+        },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
             .graphitePanel().clickable { expanded = !expanded },
     )
-    if (expanded) content()
+    AnimatedVisibility(
+        visible = expanded,
+        enter = expandVertically(tween(220)) + fadeIn(tween(170)),
+        exit = shrinkVertically(tween(180)) + fadeOut(tween(115)),
+    ) { Column { content() } }
 }
