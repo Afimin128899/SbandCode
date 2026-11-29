@@ -565,7 +565,45 @@ class Brain(app: Application) : AndroidViewModel(app) {
 
     fun variantOf(m: Model) = prefs.variants[m.ref]?.takeIf { it in m.variants } ?: ""
 
+    private val speedVariantOrder = listOf("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "extreme")
+
+    private fun fastVariant(m: Model): String? =
+        listOf("low", "minimal", "none").firstOrNull { it in m.variants }
+
+    private fun veryFastVariant(m: Model): String? {
+        val fast = fastVariant(m) ?: return null
+        val fastRank = speedVariantOrder.indexOf(fast)
+        return listOf("none", "minimal").firstOrNull {
+            it in m.variants && speedVariantOrder.indexOf(it) < fastRank
+        }
+    }
+
+    fun availableResponseSpeeds(m: Model): Set<String> = buildSet {
+        add("normal")
+        if (variantOf(m).isNotEmpty() && variantOf(m) !in speedVariantOrder) return@buildSet
+        if (fastVariant(m) != null) add("fast")
+        if (veryFastVariant(m) != null) add("very_fast")
+    }
+
+    fun responseSpeed(m: Model): String =
+        prefs.responseSpeeds[m.ref]?.takeIf { it in availableResponseSpeeds(m) } ?: "normal"
+
+    /** Speed selects a lighter supported reasoning variant; the chosen depth is an upper bound. */
+    fun effectiveVariantOf(m: Model): String {
+        val selected = variantOf(m)
+        val cap = when (responseSpeed(m)) {
+            "fast" -> fastVariant(m)
+            "very_fast" -> veryFastVariant(m)
+            else -> null
+        } ?: return selected
+        if (selected.isEmpty()) return cap
+        val selectedRank = speedVariantOrder.indexOf(selected)
+        return if (selectedRank < 0 || selectedRank < speedVariantOrder.indexOf(cap)) selected else cap
+    }
+
     private val prefsIo = Dispatchers.IO.limitedParallelism(1)
+    private val modelChangeMutex = kotlinx.coroutines.sync.Mutex()
+    private var modelChangeRevision = 0L
 
     fun update(change: (Prefs) -> Prefs) {
         prefs = change(prefs)
@@ -573,7 +611,21 @@ class Brain(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(prefsIo) { Prefs.save(ctx, now) }
     }
 
-    private fun ref(m: Model) = jsonOf("id" to m.id, "providerID" to m.provider, "variant" to variantOf(m).ifEmpty { null })
+    private fun ref(m: Model) = jsonOf("id" to m.id, "providerID" to m.provider, "variant" to effectiveVariantOf(m).ifEmpty { null })
+
+    private fun syncModel(m: Model) {
+        val id = open ?: return
+        val revision = ++modelChangeRevision
+        viewModelScope.launch {
+            modelChangeMutex.withLock {
+                if (revision != modelChangeRevision || open != id) return@withLock
+                guard {
+                    api.post("/api/session/$id/model", jsonOf("model" to ref(m)))
+                    loadSessions()
+                }
+            }
+        }
+    }
 
     fun pick(m: Model) {
         update { it.copy(model = m.ref, recent = (listOf(m.ref) + it.recent.filter { r -> r != m.ref }).take(8)) }
@@ -582,13 +634,19 @@ class Brain(app: Application) : AndroidViewModel(app) {
             activeProfile()?.let { saveProfile(it.copy(model = m.ref)) }
             return
         }
-        viewModelScope.launch { guard { api.post("/api/session/$id/model", jsonOf("model" to ref(m))); loadSessions() } }
+        syncModel(m)
     }
 
     fun setVariant(m: Model, v: String) {
         update { it.copy(variants = if (v.isEmpty()) it.variants - m.ref else it.variants + (m.ref to v)) }
-        val id = open ?: return
-        if (session()?.model == m.ref) viewModelScope.launch { guard { api.post("/api/session/$id/model", jsonOf("model" to ref(m))) } }
+        syncModel(m)
+    }
+
+    fun setResponseSpeed(m: Model, speed: String) {
+        if (speed !in availableResponseSpeeds(m)) return
+        update { it.copy(responseSpeeds = if (speed == "normal") it.responseSpeeds - m.ref
+            else it.responseSpeeds + (m.ref to speed)) }
+        syncModel(m)
     }
 
     fun isLocal(m: Model) = m.provider == Local.PROVIDER
@@ -691,7 +749,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
                         open = id
                         messages = emptyList()
                         live.clear()
-                    } else if (session(id)?.model != m.ref || session(id)?.variant.orEmpty() != variantOf(m)) {
+                    } else if (session(id)?.model != m.ref || session(id)?.variant.orEmpty() != effectiveVariantOf(m)) {
                         api.post("/api/session/$id/model", jsonOf("model" to ref(m)))
                     }
                     prompt(id, text, pictures, captureCheckpoint = true)

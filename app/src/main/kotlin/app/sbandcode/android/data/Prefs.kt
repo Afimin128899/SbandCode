@@ -12,6 +12,8 @@ data class Prefs(
     val recent: List<String> = emptyList(),
     /** Chosen variant (thinking level) per model ref; missing means the model's default. */
     val variants: Map<String, String> = emptyMap(),
+    /** A per-model latency preference, applied only through reasoning variants the model supports. */
+    val responseSpeeds: Map<String, String> = emptyMap(),
     /** Where new chats work; empty means the app's own workspace. */
     val folder: String = "",
     /** Run the agent's commands in Alpine once it is installed. */
@@ -27,6 +29,7 @@ data class Prefs(
         "favourites" to JSONArray(favourites),
         "recent" to JSONArray(recent),
         "variants" to JSONObject(variants),
+        "responseSpeeds" to JSONObject(responseSpeeds),
         "folder" to folder,
         "linux" to linux,
         "localContext" to localContext,
@@ -44,6 +47,9 @@ data class Prefs(
                 favourites = o.optJSONArray("favourites").strings(),
                 recent = o.optJSONArray("recent").strings(),
                 variants = o.optJSONObject("variants")?.let { m -> m.keys().asSequence().associateWith { m.optString(it) } } ?: emptyMap(),
+                responseSpeeds = o.optJSONObject("responseSpeeds")?.let { m ->
+                    m.keys().asSequence().associateWith { m.optString(it) }
+                } ?: emptyMap(),
                 folder = o.str("folder") ?: "",
                 linux = o.optBoolean("linux", true),
                 localContext = o.optInt("localContext", 16384),

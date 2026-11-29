@@ -57,6 +57,8 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
@@ -78,11 +80,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -111,6 +112,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
@@ -122,6 +124,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.sbandcode.android.Brain
 import app.sbandcode.android.data.Message
+import app.sbandcode.android.data.Model
 import app.sbandcode.android.data.Part
 import app.sbandcode.android.data.ResponseRetry
 import app.sbandcode.android.data.str
@@ -141,6 +144,9 @@ fun thinkingLabel(v: String) = when (v) {
     "high" -> tr("Много", "High")
     "xhigh" -> tr("Очень много", "Extra high")
     "max" -> tr("Максимум", "Max")
+    "ultra" -> "Ultra"
+    "extreme" -> "Extreme"
+    "thinking" -> tr("Размышление", "Thinking")
     else -> v
 }
 
@@ -1038,8 +1044,11 @@ private fun Composer(
                         Text(tr("Добавить", "Add"), style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                if (LocalConfiguration.current.screenWidthDp >= 350 && editing == null && model?.variants?.isNotEmpty() == true) {
-                    ThinkingChip(brain, enabled = !running)
+                if (LocalConfiguration.current.screenWidthDp >= 350 && editing == null && model != null) {
+                    ModeChip(
+                        active = brain.responseSpeed(model) != "normal" || brain.variantOf(model).isNotEmpty(),
+                        onClick = { extras = true },
+                    )
                 }
                 Spacer(Modifier.weight(1f))
                 if (running) IconButton(stop, Modifier.size(40.dp)) {
@@ -1055,81 +1064,186 @@ private fun Composer(
             }
         }
     }
-    if (extras) ModalBottomSheet(onDismissRequest = { extras = false }, containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
-        Text(tr("Вложения и параметры", "Attachments and options"), Modifier.padding(start = 22.dp, bottom = 12.dp),
-            style = MaterialTheme.typography.titleLarge)
-        Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 14.dp).verticalScroll(rememberScrollState()).graphitePanel()) {
+    if (extras) ModalBottomSheet(
+        onDismissRequest = { extras = false },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = 18.dp, end = 18.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Добавить и настроить", "Add and configure"), style = MaterialTheme.typography.titleLarge)
+                    Text(tr("Файлы, проект и режим ответа", "Files, project and response mode"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton({ extras = false }) { Icon(Icons.Outlined.Close, tr("Закрыть", "Close")) }
+            }
             if (editing == null) {
-                ListItem(headlineContent = { Text(tr("Шаблоны проекта", "Project templates")) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { extras = false; openTemplates() })
-                if (plan != null) ListItem(headlineContent = { Text(tr("Сначала план", "Plan first")) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { extras = false; plan() })
-                ListItem(headlineContent = { Text(tr("Добавить файлы", "Add files")) },
-                    leadingContent = { Icon(Icons.Outlined.AttachFile, null) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { extras = false; files.launch(arrayOf("*/*")) })
-                if (model?.images == true) ListItem(headlineContent = { Text(tr("Добавить фото", "Add photos")) },
-                    leadingContent = { Icon(Icons.Outlined.AddPhotoAlternate, null) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable {
-                        extras = false
-                        pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    })
-                Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { FolderChip(brain) }
+                val actions = listOfNotNull(
+                    SheetAction(Icons.Outlined.AttachFile, tr("Файлы", "Files")) {
+                        extras = false; files.launch(arrayOf("*/*"))
+                    },
+                    if (model?.images == true) SheetAction(Icons.Outlined.AddPhotoAlternate, tr("Фото", "Photos")) {
+                        extras = false; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    } else null,
+                    SheetAction(Icons.Outlined.Description, tr("Шаблоны", "Templates")) {
+                        extras = false; openTemplates()
+                    },
+                    plan?.let { prepare ->
+                        SheetAction(Icons.AutoMirrored.Outlined.FormatListBulleted, tr("Сначала план", "Plan first")) {
+                            extras = false; prepare()
+                        }
+                    },
+                )
+                Text(tr("ДЕЙСТВИЯ", "ACTIONS"), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.2.sp)
+                for (pair in actions.chunked(2)) Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    for (action in pair) SheetActionCard(action, Modifier.weight(1f))
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("Папка проекта", "Project folder"), Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium)
+                    FolderChip(brain)
+                }
             }
-            if (model != null && model.variants.isNotEmpty()) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                ThinkingChip(brain, enabled = !running)
+            if (model != null) ResponseModes(brain, model, enabled = !running)
+            if (model != null && brain.isLocal(model)) {
+                Surface(onClick = { brain.setLocalTools(!brain.prefs.localTools) }, enabled = !running,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().alpha(if (running) 0.48f else 1f)) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Build, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                        Column(Modifier.weight(1f).padding(start = 11.dp)) {
+                            Text(tr("Локальная модель", "Local model"), style = MaterialTheme.typography.labelLarge)
+                            Text(if (brain.prefs.localTools) tr("Агент с инструментами", "Agent with tools")
+                                else tr("Только чат", "Chat only"), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Outlined.Check, null, Modifier.size(18.dp),
+                            tint = if (brain.prefs.localTools) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
-            if (model != null && brain.isLocal(model)) ListItem(
-                headlineContent = { Text(tr("Режим локальной модели", "Local model mode")) },
-                supportingContent = { Text(if (brain.prefs.localTools) tr("Агент", "Agent") else tr("Чат", "Chat")) },
-                leadingContent = { Icon(Icons.Outlined.Build, null) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.clickable { brain.setLocalTools(!brain.prefs.localTools) })
+        }
+    }
+}
+
+private data class SheetAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+
+@Composable
+private fun SheetActionCard(action: SheetAction, modifier: Modifier = Modifier) {
+    Surface(onClick = action.onClick, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(16.dp), modifier = modifier.heightIn(min = 76.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween) {
+            Icon(action.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(action.label, style = MaterialTheme.typography.labelLarge, maxLines = 2)
         }
     }
 }
 
 @Composable
-private fun ThinkingChip(brain: Brain, enabled: Boolean) {
-    val model = brain.currentModel() ?: return
-    var menu by remember { mutableStateOf(false) }
-    val now = brain.variantOf(model)
-    val fast = listOf("low", "minimal", "none").firstOrNull { it in model.variants }
-    val extra = listOf("max", "xhigh", "high").firstOrNull { it in model.variants }
-    val presets = listOf(
-        "" to tr("Обычное", "Normal"),
-        fast to tr("Быстрое", "Fast"),
-        extra to tr("Экстра", "Extra"),
+private fun ModeChip(active: Boolean, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = if (active) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(13.dp)) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Psychology, null, Modifier.size(17.dp),
+                tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Режим", "Mode"), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
+private fun ResponseModes(brain: Brain, model: Model, enabled: Boolean) {
+    val speed = brain.responseSpeed(model)
+    val depth = brain.variantOf(model)
+    val speeds = listOf(
+        "normal" to tr("Обычный", "Normal"),
+        "fast" to tr("Быстрый", "Fast"),
+        "very_fast" to tr("Очень быстрый", "Very fast"),
     )
-    val selectedLabel = presets.firstOrNull { it.first == now }?.second ?: thinkingLabel(now)
-    Box {
-        Surface(
-            color = if (now.isEmpty()) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier.clip(RoundedCornerShape(18.dp)).clickable(enabled = enabled) { menu = true },
-        ) {
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Psychology, null, Modifier.size(18.dp))
-                Text(selectedLabel, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+    val depths = listOf(
+        "" to tr("Обычный", "Normal"),
+        "medium" to tr("Средний", "Medium"),
+        "high" to tr("Высокий", "High"),
+        "xhigh" to tr("Очень высокий", "Very high"),
+        "max" to "Max",
+        "ultra" to "Ultra",
+        "extreme" to "Extreme",
+    )
+    Text(tr("РЕЖИМ ОТВЕТА", "RESPONSE MODE"), style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.2.sp)
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Bolt, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(tr("Скорость ответа", "Response speed"), Modifier.padding(start = 9.dp),
+                    style = MaterialTheme.typography.titleSmall)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val available = brain.availableResponseSpeeds(model)
+                for ((id, label) in speeds) ModeChoice(label, selected = speed == id,
+                    enabled = enabled && id in available, modifier = Modifier.weight(1f),
+                    onClick = { brain.setResponseSpeed(model, id) })
+            }
+            Text(tr("Ускорение выбирает более лёгкий режим рассуждения, если модель его поддерживает. Скорость зависит от провайдера.",
+                "Acceleration uses lighter reasoning when the model supports it. Actual speed depends on the provider."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Psychology, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(tr("Глубина анализа", "Reasoning depth"), Modifier.padding(start = 9.dp),
+                    style = MaterialTheme.typography.titleSmall)
+            }
+            if (depth.isNotEmpty() && depths.none { it.first == depth }) Text(
+                tr("Сейчас: ${thinkingLabel(depth)}", "Current: ${thinkingLabel(depth)}"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            for (pair in depths.chunked(2)) {
+                if (pair.size == 1) {
+                    val (id, label) = pair.first()
+                    ModeChoice(label, selected = depth == id,
+                        enabled = enabled && (id.isEmpty() || id in model.variants),
+                        modifier = Modifier.fillMaxWidth(), onClick = { brain.setVariant(model, id) })
+                } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    for ((id, label) in pair) ModeChoice(label, selected = depth == id,
+                        enabled = enabled && (id.isEmpty() || id in model.variants),
+                        modifier = Modifier.weight(1f), onClick = { brain.setVariant(model, id) })
+                }
+            }
+            Text(tr("Недоступные уровни не поддерживаются выбранной моделью.",
+                "Unavailable levels are not supported by the selected model."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (speed != "normal") {
+                val effective = brain.effectiveVariantOf(model)
+                if (effective != depth) Text(tr("При этой скорости используется: ${thinkingLabel(effective)}",
+                    "At this speed, the effective level is: ${thinkingLabel(effective)}"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
         }
-        DropdownMenu(menu, { menu = false }) {
-            Text(tr("Режим ответа", "Response mode"), style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-            for ((variant, label) in presets) DropdownMenuItem(
-                text = { Text(label, fontWeight = if (variant == now) FontWeight.Bold else FontWeight.Normal) },
-                enabled = enabled && variant != null,
-                onClick = {
-                    if (variant != null) brain.setVariant(model, variant)
-                    menu = false
-                },
-            )
-            for (v in model.variants.filterNot { it == fast || it == extra }) DropdownMenuItem(
-                enabled = enabled,
-                text = { Text(thinkingLabel(v), fontWeight = if (v == now) FontWeight.Bold else FontWeight.Normal) },
-                onClick = { brain.setVariant(model, v); menu = false },
-            )
+    }
+}
+
+@Composable
+private fun ModeChoice(label: String, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val background = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
+    Surface(onClick = onClick, enabled = enabled, color = background,
+        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(12.dp), modifier = modifier.heightIn(min = 48.dp).alpha(if (enabled) 1f else 0.48f)) {
+        Box(Modifier.padding(horizontal = 8.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelMedium,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
