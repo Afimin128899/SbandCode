@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -52,6 +53,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.sbandcode.android.Brain
 import app.sbandcode.android.R
 import app.sbandcode.android.data.Session
@@ -60,7 +62,7 @@ import java.util.Calendar
 
 @Composable
 fun Logo(size: Int) {
-    Surface(color = androidx.compose.ui.graphics.Color(0xFF111820), shape = RoundedCornerShape((size * 0.24f).dp),
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape((size * 0.24f).dp),
         modifier = Modifier.size(size.dp)) {
         // the drawable is the adaptive icon's 108 dp with the visible 72 in the middle
         Icon(painterResource(R.drawable.ic_launcher_foreground), null, tint = androidx.compose.ui.graphics.Color.Unspecified,
@@ -101,38 +103,38 @@ fun Drawer(brain: Brain, close: () -> Unit) {
         if (uri != null) { brain.importSession(uri); close() }
     }
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(0.9f).widthIn(max = 326.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp).graphitePanel().padding(start = 14.dp, end = 4.dp),
+        modifier = Modifier.fillMaxWidth(0.9f).widthIn(max = 340.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 22.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Logo(38)
-            Column(Modifier.weight(1f).padding(start = 12.dp, top = 12.dp, bottom = 12.dp)) {
-                Text("SbandCode", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(tr("История чатов", "Chat history"), style = MaterialTheme.typography.labelMedium,
+            Logo(42)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("SbandCode", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(tr("Ваши диалоги", "Your conversations"), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(close) { Icon(Icons.Outlined.Close, tr("Закрыть историю", "Close history")) }
         }
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            item(key = "chat-actions") {
-                NavigationDrawerItem(
-                    label = { Text(tr("Новый чат", "New chat")) },
-                    icon = { Icon(Icons.Outlined.Add, null) },
-                    selected = false,
-                    onClick = { brain.openSession(null); close() },
-                )
-                NavigationDrawerItem(
-                    label = { Text(tr("Поиск по чатам", "Search chats")) },
-                    icon = { Icon(Icons.Outlined.Search, null) },
-                    selected = false,
-                    onClick = { brain.screens.add("search"); close() },
-                )
-                NavigationDrawerItem(
-                    label = { Text(tr("Импорт чата", "Import chat")) },
-                    icon = { Icon(Icons.Outlined.FileDownload, null) },
-                    selected = false,
-                    onClick = { load.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-                )
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            Surface(onClick = { brain.openSession(null); close() },
+                color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.weight(1f)) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(tr("Новый чат", "New chat"), Modifier.padding(start = 9.dp),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
             }
+            Surface(onClick = { brain.screens.add("search"); close() },
+                color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(14.dp)) {
+                Icon(Icons.Outlined.Search, tr("Поиск по чатам", "Search chats"),
+                    Modifier.padding(12.dp).size(20.dp))
+            }
+        }
+        Text(tr("ИСТОРИЯ", "HISTORY"), Modifier.padding(start = 28.dp, top = 24.dp, bottom = 4.dp),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            letterSpacing = 1.2.sp)
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             var last = ""
             val list = brain.sessions.sortedByDescending { it.updated }
             for (chat in list) {
@@ -140,8 +142,8 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                 if (s != last) {
                     last = s
                     item(key = "s:$s") {
-                        Text(s, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp))
+                        Text(s, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 14.dp, top = 14.dp, bottom = 6.dp))
                     }
                 }
                 item(key = chat.id) {
@@ -149,19 +151,33 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                     val selected = chat.id == brain.open
                     Box {
                         Surface(
-                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                            shape = RoundedCornerShape(28.dp),
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).combinedClickable(
+                            color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else androidx.compose.ui.graphics.Color.Transparent,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).combinedClickable(
                                 onClick = { brain.openSession(chat.id); close() },
                                 onLongClick = { menu = true },
                             ),
                         ) {
-                            Row(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(chat.title.ifEmpty { tr("Без названия", "Untitled") }, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            Row(Modifier.padding(start = 11.dp, end = 5.dp, top = 10.dp, bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Surface(color = if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+                                    shape = RoundedCornerShape(3.dp), modifier = Modifier.size(width = 3.dp, height = 28.dp)) {}
+                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                    Text(chat.title.ifEmpty { tr("Без названия", "Untitled") }, maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                                    chat.directory?.let {
+                                        Text(brain.folderLabel(it), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
                                 if (brain.busy[chat.id] == true) {
-                                    Spacer(Modifier.width(8.dp))
                                     Surface(color = MaterialTheme.colorScheme.primary, shape = CircleShape, modifier = Modifier.size(8.dp)) {}
+                                }
+                                IconButton({ menu = true }, Modifier.size(34.dp)) {
+                                    Icon(Icons.Outlined.MoreVert, tr("Действия с чатом", "Chat actions"), Modifier.size(18.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -183,6 +199,11 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                 Text(tr("Здесь будут ваши чаты", "Your chats will be here"), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
             }
+        }
+        TextButton({ load.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+            modifier = Modifier.padding(start = 16.dp, bottom = 12.dp)) {
+            Icon(Icons.Outlined.FileDownload, null, Modifier.size(17.dp))
+            Text(tr("Импорт чата", "Import chat"), Modifier.padding(start = 8.dp))
         }
     }
 

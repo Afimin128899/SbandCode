@@ -1,8 +1,10 @@
 package app.sbandcode.android.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,9 +36,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.sbandcode.android.Brain
 import app.sbandcode.android.data.Model
 import app.sbandcode.android.tr
@@ -58,22 +62,28 @@ fun ModelSheet(brain: Brain, close: () -> Unit) {
     val current = brain.currentModel()
     val providers = brain.models.groupBy { it.provider }
     ModalBottomSheet(close, sheetState = state, containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)) {
         Column(Modifier.fillMaxHeight(0.92f)) {
-            Text(tr("Модели", "Models"), Modifier.padding(start = 22.dp, bottom = 12.dp),
-                style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(tr("Выбрать модель", "Choose model"), style = MaterialTheme.typography.titleLarge)
+                Text(brain.models.size.toString(), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             OutlinedTextField(
                 query, { query = it },
                 placeholder = { Text(tr("Поиск моделей", "Search models")) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).graphitePanel(RoundedCornerShape(28.dp)),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             )
             val q = query.trim().lowercase()
             fun matches(m: Model) = q.isEmpty() || m.name.lowercase().contains(q) || m.id.lowercase().contains(q) ||
                 brain.providerName(m.provider).lowercase().contains(q)
-            LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)) {
+            LazyColumn(Modifier.weight(1f),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 8.dp, bottom = 4.dp)) {
                 if (providers.isEmpty()) item {
                     Text(tr("opencode пока не нашёл ни одной модели.", "opencode has found no models yet."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
@@ -98,9 +108,10 @@ fun ModelSheet(brain: Brain, close: () -> Unit) {
                     items(models, key = { it.ref }) { ModelRow(brain, it, current, close) }
                 }
             }
-            TextButton({ close(); brain.screens.add("providers") }, Modifier.padding(start = 12.dp, bottom = 8.dp)) {
+            TextButton({ close(); brain.screens.add("providers") },
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Icon(Icons.Outlined.Hub, null, Modifier.size(18.dp))
-                Text(tr("Провайдеры", "Providers"), Modifier.padding(start = 8.dp))
+                Text(tr("Управление провайдерами", "Manage providers"), Modifier.padding(start = 8.dp))
             }
         }
     }
@@ -108,15 +119,20 @@ fun ModelSheet(brain: Brain, close: () -> Unit) {
 
 @Composable
 private fun Header(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 24.dp, top = 16.dp, bottom = 4.dp))
+    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.3.sp,
+        modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 7.dp))
 }
 
 @Composable
 private fun ModelRow(brain: Brain, m: Model, current: Model?, close: () -> Unit) {
     val chosen = current?.ref == m.ref
     Row(
-        Modifier.fillMaxWidth().clickable { brain.pick(m); close() }.padding(start = 24.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable { brain.pick(m); close() }
+            .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

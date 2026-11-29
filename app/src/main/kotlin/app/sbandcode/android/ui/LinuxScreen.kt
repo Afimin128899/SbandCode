@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,10 +79,21 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
 
     Page("Linux", back) { mod ->
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tr("Alpine Linux внутри приложения, как в Termux. Модель запускает в нём свои команды и сама ставит что нужно через apk: python, node, git, компиляторы. Ваши папки видны по тем же путям.",
-                "Alpine Linux inside the app, as in Termux. The model runs its commands there and installs what it needs with apk: python, node, git, compilers. Your folders keep the same paths."),
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(22.dp)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Outlined.Terminal, null, tint = MaterialTheme.colorScheme.primary)
+                    Text("Alpine Linux", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                }
+                Text(tr("Команды агента и ваша консоль в отдельной среде. Можно ставить Python, Node, Git и другие пакеты.",
+                    "A separate environment for agent commands and your console. Install Python, Node, Git and other packages."),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                Text(if (installed) tr("УСТАНОВЛЕН · ${linux.version.orEmpty()}", "INSTALLED · ${linux.version.orEmpty()}")
+                    else tr("НЕ УСТАНОВЛЕН · около 4 МБ", "NOT INSTALLED · about 4 MB"),
+                    color = if (installed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall)
+            }
 
             if (!installed) {
                 val p = progress
@@ -100,15 +113,15 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                         }.onFailure { problem = it.message ?: it.toString() }
                         progress = null
                     }
-                }) {
+                }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Outlined.Download, null, Modifier.size(18.dp))
-                    Text(tr("Установить Alpine Linux (около 4 МБ)", "Install Alpine Linux (about 4 MB)"), Modifier.padding(start = 8.dp))
+                    Text(tr("Установить Linux", "Install Linux"), Modifier.padding(start = 8.dp))
                 }
             } else {
-                Row(Modifier.fillMaxWidth().clickable {
+                Row(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(18.dp)).clickable {
                     brain.update { it.copy(linux = !it.linux) }
                     brain.restart()
-                }, verticalAlignment = Alignment.CenterVertically) {
+                }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("Команды модели в Linux", "Model's commands in Linux"))
                         Text("Alpine ${linux.version.orEmpty()}", style = MaterialTheme.typography.bodySmall,
@@ -121,7 +134,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                 Text(tr("Каждая команда запускается отдельно в папке приложения. Например: apk add python3",
                     "Each command runs on its own in the app folder. For example: apk add python3"),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (log.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(12.dp),
+                if (log.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()) {
                     SelectionContainer {
                         Text(log.trimEnd(), fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp,

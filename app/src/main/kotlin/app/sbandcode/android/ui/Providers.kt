@@ -1,6 +1,7 @@
 package app.sbandcode.android.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +24,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -34,6 +37,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
@@ -80,19 +85,21 @@ import org.json.JSONObject
 fun Page(title: String, back: () -> Unit, actions: @Composable () -> Unit = {}, content: @Composable (Modifier) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(title) },
+            title = { Text(title, style = MaterialTheme.typography.titleLarge) },
             navigationIcon = { IconButton(back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("Назад", "Back")) } },
             actions = { actions() },
-            colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
         )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
         content(Modifier.weight(1f).fillMaxWidth())
     }
 }
 
 @Composable
 fun Section(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 6.dp))
+    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        letterSpacing = 1.4.sp,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 10.dp))
 }
 
 const val GO = "opencode-go"
@@ -158,32 +165,57 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
         RefreshProviderModels(brain)
         IconButton({ brain.screens.add("config") }) { Icon(Icons.Outlined.Settings, "opencode.json") }
     }) { mod ->
-        LazyColumn(mod.navigationBarsPadding().imePadding()) {
+        LazyColumn(mod.navigationBarsPadding().imePadding(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
             item {
-                TextButton({ brain.screens.add("custom-api") }, Modifier.padding(horizontal = 16.dp)) {
-                    Text(tr("Свой API и модели", "Custom API and models"))
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(22.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 4.dp)
+                        .clickableRounded { brain.screens.add("custom-api") },
+                ) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                shape = RoundedCornerShape(14.dp)) {
+                                Icon(Icons.Outlined.Hub, null, Modifier.padding(11.dp).size(22.dp),
+                                    tint = MaterialTheme.colorScheme.primary)
+                            }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(tr("Подключить свой API", "Connect your API"),
+                                    style = MaterialTheme.typography.titleMedium)
+                                Text(tr("Адрес, ключ и свои модели", "Address, key and your models"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.77f))
+                            }
+                            Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
             }
-            item { Section("opencode") }
+            item { Section(tr("Готовые подключения", "Ready connections")) }
             for (id in listOf(GO, ZEN)) {
                 val p = brain.integrations.firstOrNull { it.id == id } ?: continue
                 item(key = "top:$id") {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(22.dp),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)
                             .clickableRounded { brain.screens.add("provider:$id") },
                     ) {
-                        Column(Modifier.padding(18.dp)) {
+                        Column(Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Logo(30)
+                                Logo(27)
                                 Text(when (id) { ZEN -> "OpenCode Zen"; else -> p.name }, style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 12.dp).weight(1f))
                                 if (p.connected) Icon(Icons.Outlined.CheckCircle, tr("Подключён", "Connected"),
-                                    tint = MaterialTheme.colorScheme.primary)
+                                    Modifier.size(19.dp), tint = MaterialTheme.colorScheme.primary)
+                                else Icon(Icons.Outlined.ChevronRight, null, Modifier.size(21.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(blurb(id).orEmpty(), style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2, modifier = Modifier.padding(top = 8.dp))
                         }
                     }
                 }
@@ -191,19 +223,23 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
 
             item(key = "phone") {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)
                         .clickableRounded { brain.screens.add("local") },
                 ) {
-                    Column(Modifier.padding(18.dp)) {
-                        Text(tr("Модели на телефоне", "Models on the phone"), style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold)
-                        val n = brain.local.installed().size
-                        Text(tr("Gemma 4, Qwen и другие, без интернета и бесплатно", "Gemma 4, Qwen and others, offline and free") +
-                            if (n > 0) tr(" · скачано: $n", " · downloaded: $n") else "",
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 6.dp))
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("Модели на телефоне", "Models on the phone"),
+                                style = MaterialTheme.typography.titleMedium)
+                            val n = brain.local.installed().size
+                            Text(tr("Без интернета", "Works offline") +
+                                if (n > 0) tr(" · скачано: $n", " · downloaded: $n") else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Outlined.ChevronRight, null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -216,19 +252,19 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
             }
             item { Section(tr("Все провайдеры", "Every provider")) }
             item {
-                OutlinedTextField(query, { query = it }, singleLine = true, shape = RoundedCornerShape(28.dp),
+                OutlinedTextField(query, { query = it }, singleLine = true, shape = RoundedCornerShape(18.dp),
                     placeholder = { Text(tr("Поиск", "Search")) }, leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp))
             }
             val q = query.trim().lowercase()
             val rest = others.filter { !it.connected && (it.key || it.oauth.isNotEmpty()) &&
                 (q.isEmpty() || it.name.lowercase().contains(q) || it.id.contains(q)) }
             items(rest, key = { "a:" + it.id }) { p -> Line(brain, p) }
             item {
-                Text(tr("Свои провайдеры (LM Studio, Ollama, прокси) добавляются в opencode.json, как в opencode на компьютере: значок шестерёнки сверху.",
-                    "Your own providers (LM Studio, Ollama, proxies) go into opencode.json, as with opencode on a computer: the gear at the top."),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(24.dp))
+                TextButton({ brain.screens.add("config") }, Modifier.padding(start = 14.dp, top = 8.dp)) {
+                    Text(tr("Расширенные настройки opencode.json", "Advanced opencode.json settings"))
+                    Icon(Icons.Outlined.ChevronRight, null, Modifier.padding(start = 4.dp).size(18.dp))
+                }
             }
         }
     }
@@ -236,14 +272,27 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
 
 @Composable
 private fun Line(brain: Brain, p: Integration) {
-    Row(Modifier.fillMaxWidth().clickable { brain.screens.add("provider:${p.id}") }.padding(horizontal = 24.dp, vertical = 12.dp),
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)
+        .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
+        .clickable { brain.screens.add("provider:${p.id}") }
+        .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically) {
+        Text(p.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(11.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(top = 6.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Column(Modifier.weight(1f)) {
-            Text(p.name, style = MaterialTheme.typography.bodyLarge)
+            Text(p.name, style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(start = 12.dp))
             val ways = listOfNotNull(if (p.key) tr("ключ", "key") else null, if (p.oauth.isNotEmpty()) tr("вход", "sign-in") else null)
-            Text(ways.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(ways.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 12.dp))
         }
-        if (p.connected) Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+        Icon(if (p.connected) Icons.Outlined.CheckCircle else Icons.Outlined.ChevronRight, null,
+            Modifier.size(19.dp),
+            tint = if (p.connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -302,56 +351,85 @@ fun ProviderScreen(brain: Brain, id: String, back: () -> Unit) {
     }
 
     Page(when (id) { ZEN -> "OpenCode Zen"; else -> p.name }, back, actions = { RefreshProviderModels(brain) }) { mod ->
-        Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            blurb(id)?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if (p.connected) Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(16.dp),
+        Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding()
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            blurb(id)?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium) }
+            if (p.connected) Surface(color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
-                    Text(tr("Подключён", "Connected"), modifier = Modifier.padding(start = 10.dp).weight(1f))
+                    Text(tr("Подключён", "Connected"), style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(start = 10.dp).weight(1f))
                     TextButton({ run { brain.disconnect(id) } }, enabled = !working) { Text(tr("Отключить", "Disconnect")) }
                 }
             }
-
-            for (m in p.oauth) OutlinedButton({
-                run {
-                    val a = brain.oauth(id, m.id)
-                    a.str("url")?.let { runCatching { uri.openUri(it) } }
-                    attempt = a
-                    code = ""
-                }
-            }, enabled = !working && attempt == null, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Outlined.Login, null, Modifier.size(18.dp))
-                Text(m.label ?: tr("Войти", "Sign in"), Modifier.padding(start = 8.dp))
-            }
-
-            if (p.key) {
-                if (p.oauth.isNotEmpty()) Text(tr("или ключом:", "or with a key:"), style = MaterialTheme.typography.labelLarge)
-                keyPage(id)?.let { link ->
-                    TextButton({ uri.openUri(link) }) {
-                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
-                        Text(tr("Получить ключ", "Get a key"), Modifier.padding(start = 8.dp))
+            if (p.oauth.isNotEmpty() || p.key) Surface(color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(tr("Подключение", "Connection"), style = MaterialTheme.typography.titleMedium)
+                    for (m in p.oauth) OutlinedButton({
+                        run {
+                            val a = brain.oauth(id, m.id)
+                            a.str("url")?.let { runCatching { uri.openUri(it) } }
+                            attempt = a
+                            code = ""
+                        }
+                    }, enabled = !working && attempt == null, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Outlined.Login, null, Modifier.size(18.dp))
+                        Text(m.label ?: tr("Войти", "Sign in"), Modifier.padding(start = 8.dp))
                     }
-                }
-                KeyField(key, { key = it }, tr("API-ключ", "API key"))
-                Button({ run { brain.connectKey(id, key); key = "" } }, enabled = key.isNotBlank() && !working) {
-                    Text(tr("Подключить", "Connect"))
+                    if (p.key) {
+                        if (p.oauth.isNotEmpty()) Text(tr("Или используйте ключ API", "Or use an API key"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        KeyField(key, { key = it }, tr("API-ключ", "API key"))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            keyPage(id)?.let { link ->
+                                TextButton({ uri.openUri(link) }) {
+                                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
+                                    Text(tr("Получить ключ", "Get a key"), Modifier.padding(start = 6.dp))
+                                }
+                            }
+                            Button({ run { brain.connectKey(id, key); key = "" } },
+                                enabled = key.isNotBlank() && !working) {
+                                Text(tr("Подключить", "Connect"))
+                            }
+                        }
+                    }
                 }
             }
             if (working) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-            problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            problem?.let {
+                Surface(color = MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    Text(it, Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
 
             val models = brain.models.filter { it.provider == id }
             if (models.isNotEmpty()) {
-                Section(tr("Модели", "Models"))
-                for (m in models) Column(Modifier.padding(vertical = 2.dp)) {
+                Text(tr("Модели", "Models") + " · ${models.size}",
+                    style = MaterialTheme.typography.titleMedium)
+                for (m in models.take(12)) Column(Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .padding(horizontal = 14.dp, vertical = 11.dp)) {
                     Text(m.name, style = MaterialTheme.typography.bodyLarge)
-                    Text(listOfNotNull(m.id, contextLabel(m.context)).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                    Text(listOfNotNull(m.id, contextLabel(m.context)).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (models.size > 12) Text(tr("Остальные модели доступны в выборе модели чата.",
+                    "The remaining models are available in the chat model picker."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(8.dp))
         }
     }
 

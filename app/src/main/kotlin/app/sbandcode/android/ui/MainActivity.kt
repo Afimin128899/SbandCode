@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.animateFloatAsState
@@ -18,23 +19,30 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,13 +56,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.lifecycleScope
 import app.sbandcode.android.Brain
 import app.sbandcode.android.engine.ChatNotifications
@@ -179,35 +197,9 @@ private fun Root(brain: Brain) {
                     }
                 }
             }
-            if (showTabs) {
-                NavigationBar(
-                    modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).graphitePanel(),
-                    containerColor = Color.Transparent,
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                ) {
-                    for ((route, label, icon) in listOf(
-                        Triple(null, tr("Чат", "Chat"), Icons.Outlined.ChatBubbleOutline),
-                        Triple("workspace", tr("Инструменты", "Tools"), Icons.Outlined.Build),
-                        Triple("settings", tr("Настройки", "Settings"), Icons.Outlined.Settings),
-                    )) {
-                        NavigationBarItem(
-                            selected = top == route,
-                            enabled = !historyVisible,
-                            onClick = {
-                                if (!historyVisible && top != route) {
-                                    brain.screens.clear()
-                                    if (route != null) brain.screens.add(route)
-                                }
-                            },
-                            icon = {
-                                val scale = animateFloatAsState(if (top == route) 1.12f else 1f, tween(180), label = "tab icon")
-                                Icon(icon, null, Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value })
-                            },
-                            label = { Text(label) },
-                            colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-                        )
-                    }
-                }
+            if (showTabs) BottomTabs(top, historyVisible) { route ->
+                brain.screens.clear()
+                if (route != null) brain.screens.add(route)
             }
         }
     }
@@ -221,4 +213,69 @@ private fun Root(brain: Brain) {
             else TextButton({ brain.incomingShare = null }) { Text(tr("Отмена", "Cancel")) }
         },
     )
+}
+
+@Composable
+private fun BottomTabs(top: String?, historyVisible: Boolean, navigate: (String?) -> Unit) {
+    val destinations = listOf(
+        Triple(null, tr("Чат", "Chat"), Icons.Outlined.ChatBubbleOutline),
+        Triple("workspace", tr("Инструменты", "Tools"), Icons.Outlined.Build),
+        Triple("settings", tr("Настройки", "Settings"), Icons.Outlined.Settings),
+    )
+    Surface(
+        modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)
+            .fillMaxWidth().alpha(if (historyVisible) 0f else 1f),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(Modifier.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for ((route, label, icon) in destinations) {
+                BottomTab(
+                    modifier = Modifier.weight(1f),
+                    label = label,
+                    icon = icon,
+                    selected = top == route,
+                    enabled = !historyVisible,
+                    onClick = { if (top != route) navigate(route) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomTab(
+    modifier: Modifier,
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(140), label = "tab press")
+    val background by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else Color.Transparent,
+        tween(180), label = "tab background",
+    )
+    val foreground by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        tween(180), label = "tab color",
+    )
+    Column(
+        modifier.height(58.dp).graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(17.dp))
+            .background(background)
+            .selectable(selected = selected, enabled = enabled, role = Role.Tab,
+                interactionSource = interaction, indication = null, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, Modifier.size(21.dp), tint = foreground)
+        Text(label, color = foreground, fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1)
+    }
 }

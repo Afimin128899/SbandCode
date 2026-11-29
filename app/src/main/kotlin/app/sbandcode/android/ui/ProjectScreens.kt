@@ -11,6 +11,9 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -30,10 +34,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +52,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
@@ -84,25 +93,28 @@ fun ChatSearchScreen(brain: Brain, back: () -> Unit) {
     }
 
     Page(tr("Поиск по чатам", "Search chats"), back) { mod ->
-        Column(mod.navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
+        Column(mod.navigationBarsPadding().imePadding().padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(tr("Текст или заголовок", "Text or title")) })
+                placeholder = { Text(tr("Сообщение, файл или тема…", "Message, file or topic…")) },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) })
             Choice(tr("Проект", "Project"), projects.map { it to brain.folderLabel(it) }, filter) { filter = it }
-            Button({ submitted = query.trim() to filter }, enabled = query.isNotBlank() && brain.ready) {
+            Button({ submitted = query.trim() to filter }, enabled = query.isNotBlank() && brain.ready,
+                modifier = Modifier.fillMaxWidth()) {
                 Text(tr("Найти", "Search"))
             }
             problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (submitted != null && results == null && problem == null) CircularProgressIndicator()
-            if (results?.isEmpty() == true) Text(tr("Совпадений нет", "No matches"))
-            LazyColumn(Modifier.weight(1f)) {
+            if (results?.isEmpty() == true) Text(tr("Совпадений нет. Попробуйте другой запрос.", "No matches. Try another search."),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(results.orEmpty()) { hit ->
-                    TextButton({ brain.openHit(hit) }, Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text(hit.session.title, style = MaterialTheme.typography.titleSmall)
-                            Text(hit.excerpt, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                    Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(18.dp))
+                        .clickable { brain.openHit(hit) }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(hit.session.title, style = MaterialTheme.typography.titleSmall)
+                        Text(hit.excerpt, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall, maxLines = 3)
                     }
-                    HorizontalDivider()
                 }
             }
         }
@@ -115,10 +127,12 @@ fun ProfilesScreen(brain: Brain, back: () -> Unit) {
     var folders by remember { mutableStateOf(false) }
     val current = brain.folder().absolutePath
     Page(tr("Профили проектов", "Project profiles"), back) { mod ->
-        LazyColumn(mod.navigationBarsPadding().imePadding().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(mod.navigationBarsPadding().imePadding().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Text(brain.folderLabel(current))
-                Row {
+                Text(tr("ТЕКУЩАЯ ПАПКА", "CURRENT FOLDER"), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary)
+                Text(brain.folderLabel(current), style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
                     TextButton({ folders = true }) { Text(tr("Выбрать папку", "Choose folder")) }
                     TextButton({
                         editor = brain.prefs.profiles.firstOrNull { it.directory == current }
@@ -127,10 +141,12 @@ fun ProfilesScreen(brain: Brain, back: () -> Unit) {
                 }
             }
             items(brain.prefs.profiles, key = { it.directory }) { profile ->
-                HorizontalDivider()
+                Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(18.dp)).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(brain.folderLabel(profile.directory), style = MaterialTheme.typography.titleMedium)
-                Text(profile.model?.let { brain.model(it)?.name ?: it } ?: tr("Модель по умолчанию", "Default model"))
-                Row {
+                Text(profile.model?.let { brain.model(it)?.name ?: it } ?: tr("Модель по умолчанию", "Default model"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
                     TextButton({ editor = profile }) { Text(tr("Изменить", "Edit")) }
                     TextButton({
                         if (profile.directory == brain.engine.workspace.absolutePath || brain.filesGranted) {
@@ -142,6 +158,7 @@ fun ProfilesScreen(brain: Brain, back: () -> Unit) {
                         } else folders = true
                     }) { Text(tr("Новый чат здесь", "New chat here")) }
                     TextButton({ brain.removeProfile(profile.directory) }) { Text(tr("Удалить", "Remove")) }
+                }
                 }
             }
         }
@@ -174,12 +191,21 @@ fun ProfilesScreen(brain: Brain, back: () -> Unit) {
 private fun Choice(label: String, choices: List<Pair<String, String>>, selected: String?, onSelect: (String?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val default = tr("По умолчанию", "Default")
-    TextButton({ expanded = true }) {
-        Text("$label · ${choices.firstOrNull { it.first == selected }?.second ?: selected ?: default}")
-    }
-    DropdownMenu(expanded, { expanded = false }) {
-        DropdownMenuItem(text = { Text(default) }, onClick = { onSelect(null); expanded = false })
-        for ((id, name) in choices) DropdownMenuItem(text = { Text(name) }, onClick = { onSelect(id); expanded = false })
+    Box {
+        Row(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(14.dp))
+            .clickable { expanded = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(choices.firstOrNull { it.first == selected }?.second ?: selected ?: default,
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+            Icon(Icons.Outlined.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DropdownMenu(expanded, { expanded = false }) {
+            DropdownMenuItem(text = { Text(default) }, onClick = { onSelect(null); expanded = false })
+            for ((id, name) in choices) DropdownMenuItem(text = { Text(name) }, onClick = { onSelect(id); expanded = false })
+        }
     }
 }
 
@@ -236,20 +262,27 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
     LaunchedEffect(git) { work() }
 
     Page("Git", back) { mod ->
-        LazyColumn(mod.navigationBarsPadding().imePadding().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyColumn(mod.navigationBarsPadding().imePadding().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Text(directory.absolutePath, style = MaterialTheme.typography.labelMedium)
-                TextButton({ showClone = true }, enabled = !pending) { Text(tr("Клонировать из GitHub", "Clone from GitHub")) }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("РАБОЧАЯ ПАПКА", "WORKSPACE"), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary)
+                Text(directory.absolutePath, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton({ showClone = true }, enabled = !pending) { Text(tr("Клонировать", "Clone")) }
                     TextButton({ work() }, enabled = !pending) { Text(tr("Обновить", "Refresh")) }
                     TextButton({ brain.screens.add("github") }, enabled = !pending) {
                         Text(login?.let { "@$it" } ?: tr("Войти в GitHub", "Sign in to GitHub"))
                     }
                 }
                 destination?.let { target ->
-                    Column(Modifier.fillMaxWidth().graphitePanel().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(20.dp)).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(tr("ПОДКЛЮЧЁННЫЙ РЕПОЗИТОРИЙ", "CONNECTED REPOSITORY"),
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         Text(target.repository, style = MaterialTheme.typography.titleMedium)
-                        Text(target.branch, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(target.branch, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall)
                         Button({ send = target }, enabled = login != null && status?.history?.isNotBlank() == true && !pending && !agentRunning) {
                             Text(tr("Отправить ветку", "Push branch"))
                         }
@@ -285,15 +318,24 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
                         if (checkpointFiles == null) error(tr("Сначала создайте контрольную точку", "Create a checkpoint first"))
                     } }, enabled = !pending && !agentRunning) { Text(tr("Сравнить с контрольной точкой", "Compare with checkpoint")) }
                     Section(tr("Изменения", "Changes"))
-                    if (value.changes.isEmpty()) Text(tr("Рабочая копия чистая", "Working tree is clean"))
+                    if (value.changes.isEmpty()) Text(tr("Рабочая копия чистая", "Working tree is clean"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             items(status?.changes.orEmpty(), key = { it.path }) { change ->
-                Row {
+                Row(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(14.dp)).clickable {
+                    if (!pending) {
+                        if (change.path in selected) selected.remove(change.path) else selected.add(change.path)
+                    }
+                }.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(change.path in selected, { checked ->
                         if (checked) selected.add(change.path) else selected.remove(change.path)
                     }, enabled = !pending)
-                    Text("${change.status}  ${change.path}", Modifier.padding(top = 12.dp))
+                    Column(Modifier.padding(start = 4.dp)) {
+                        Text(change.path, style = MaterialTheme.typography.bodyMedium)
+                        Text(change.status, style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
             if (status != null) item {
@@ -313,7 +355,10 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
                     Text(tr("Создать коммит", "Commit"))
                 }
                 Section(tr("История", "History"))
-                SelectionContainer { Text(status?.history.orEmpty(), fontFamily = FontFamily.Monospace) }
+                Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(14.dp)).padding(14.dp)) {
+                    SelectionContainer { Text(status?.history.orEmpty(), fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall) }
+                }
             }
         }
     }
