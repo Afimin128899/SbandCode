@@ -9,7 +9,8 @@ import java.net.HttpURLConnection
 import java.net.URI
 
 data class CustomApi(val name: String = "", val address: String = "", val key: String = "", val models: List<String> = emptyList(),
-    val context: Int = 32768, val output: Int = 4096, val tools: Boolean = false, val images: Boolean = false) {
+    val context: Int = 32768, val output: Int = 4096, val tools: Boolean = false, val images: Boolean = false,
+    val responses: Boolean = false) {
     fun endpoint(): String {
         val uri = runCatching { URI(address.trim()) }.getOrNull()
         require(uri != null && uri.scheme in setOf("http", "https") && uri.host != null &&
@@ -43,7 +44,7 @@ data class CustomApi(val name: String = "", val address: String = "", val key: S
             catalog.put(id, entry)
         }
         return provider.put("name", name.trim().ifBlank { tr("Свой API", "Custom API") })
-            .put("package", "@opencode/ai/providers/openai-compatible")
+            .put("package", if (responses) "@opencode/ai/providers/openai-compatible/responses" else "@opencode/ai/providers/openai-compatible")
             .put("settings", settings).put("models", catalog)
     }
 
@@ -89,7 +90,8 @@ data class CustomApi(val name: String = "", val address: String = "", val key: S
                 first?.optJSONObject("limit")?.optInt("context", 32768) ?: 32768,
                 first?.optJSONObject("limit")?.optInt("output", 4096) ?: 4096,
                 first?.optJSONObject("capabilities")?.optBoolean("tools") ?: false,
-                "image" in first?.optJSONObject("capabilities")?.optJSONArray("input").strings())
+                "image" in first?.optJSONObject("capabilities")?.optJSONArray("input").strings(),
+                provider?.str("package") == "@opencode/ai/providers/openai-compatible/responses")
         }
     }
 }

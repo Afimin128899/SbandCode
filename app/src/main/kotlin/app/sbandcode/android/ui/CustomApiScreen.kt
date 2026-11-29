@@ -114,6 +114,13 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
                 shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(tr("Подключение", "Connection"), style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Протокол API", "API protocol"), style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !profile.responses, enabled = edit, onClick = { profile = profile.copy(responses = false) }, label = { Text("Chat Completions") })
+                        FilterChip(selected = profile.responses, enabled = edit, onClick = { profile = profile.copy(responses = true) }, label = { Text("Responses") })
+                    }
+                    Text(tr("Для GPT-6.2 Sol выберите Responses. Базовый URL должен заканчиваться на /v1, без /responses.",
+                        "For GPT-6.2 Sol select Responses. Use a base URL ending in /v1, without /responses."), style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(profile.name, { profile = profile.copy(name = it) }, Modifier.fillMaxWidth(),
                         label = { Text(tr("Имя провайдера", "Provider name")) },
                         singleLine = true, enabled = edit, shape = RoundedCornerShape(16.dp))
