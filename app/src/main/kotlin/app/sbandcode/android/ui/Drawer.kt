@@ -60,7 +60,7 @@ import java.util.Calendar
 
 @Composable
 fun Logo(size: Int) {
-    Surface(color = androidx.compose.ui.graphics.Color(0xFF1B1B1B), shape = RoundedCornerShape((size * 0.24f).dp),
+    Surface(color = androidx.compose.ui.graphics.Color(0xFF111820), shape = RoundedCornerShape((size * 0.24f).dp),
         modifier = Modifier.size(size.dp)) {
         // the drawable is the adaptive icon's 108 dp with the visible 72 in the middle
         Icon(painterResource(R.drawable.ic_launcher_foreground), null, tint = androidx.compose.ui.graphics.Color.Unspecified,

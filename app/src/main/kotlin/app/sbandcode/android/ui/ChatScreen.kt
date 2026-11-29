@@ -216,9 +216,11 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                 Row(Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Outlined.Folder, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(session.title.ifBlank { tr("Диалог", "Conversation") },
-                        Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelLarge)
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Рабочий процесс", "Workflow"), style = MaterialTheme.typography.titleSmall)
+                        if (session.title.isNotBlank()) Text(session.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text(brain.folderLabel(session.directory), Modifier.widthIn(max = 116.dp), maxLines = 1,
                         overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -269,7 +271,9 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                                         hideError = m.connectionInterrupted && (running || recoveryHere || m.id != lastAnswer),
                                         again = { brain.again() }, fork = { brain.fork(m) })
                                     if (!running && m.id == lastAnswer && changedFiles.isNotEmpty()) {
-                                        ChangedFiles(changedFiles) { brain.screens.add("changes") }
+                                        WorkStage(tr("Правки", "Changes"), active = false) {
+                                            ChangedFiles(changedFiles) { brain.screens.add("changes") }
+                                        }
                                     }
                                 }
                                 "idle" -> when {
@@ -367,7 +371,9 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
     approvedPlan?.let { (task, plan) ->
         AlertDialog(onDismissRequest = { approvedPlan = null },
             title = { Text(tr("План задачи", "Task plan")) },
-            text = { Column(Modifier.verticalScroll(rememberScrollState())) { SelectionContainer { Text(plan) } } },
+            text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                WorkStage(tr("План", "Plan"), active = false) { SelectionContainer { Text(plan) } }
+            } },
             confirmButton = { TextButton({
                 approvedPlan = null
                 brain.send("$task\n\n" + tr("Согласованный план:\n", "Approved plan:\n") + plan, pictures.toList())
@@ -714,31 +720,39 @@ private fun ErrorCard(e: String) {
 private fun Thoughts(p: Part.Reasoning, live: Boolean) {
     var open by remember { mutableStateOf(false) }
     if (p.text.isBlank()) return
-    Column {
-        Row(
-            Modifier.clip(RoundedCornerShape(12.dp)).clickable { open = !open }.padding(vertical = 6.dp, horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Outlined.Psychology, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(
-                if (live) tr("Думает…", "Thinking…")
-                else if (p.ms > 0) tr("Думал ${seconds(p.ms)} с", "Thought for ${seconds(p.ms)} s")
-                else tr("Размышления", "Thoughts"),
-                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 6.dp),
-            )
-            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    WorkStage(tr("Анализ", "Analysis"), active = live) {
+        TextButton({ open = !open }) {
+            Text(if (open) tr("Скрыть подробности", "Hide details") else tr("Показать подробности", "Show details"))
         }
-        AnimatedVisibility(open || live) {
-            Row(Modifier.height(IntrinsicSize.Min).padding(start = 12.dp, top = 4.dp, bottom = 4.dp)) {
-                Box(Modifier.padding(end = 12.dp).width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
-                Text(
-                    if (live && !open) p.text.takeLast(600) else p.text.trim(),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = if (live && !open) 6 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
-                )
+        AnimatedVisibility(open) {
+            Text(p.text.trim(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun WorkStage(
+    title: String, active: Boolean, failed: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val accent = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.width(22.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxHeight().width(2.dp).background(accent.copy(alpha = 0.35f)))
+            Surface(Modifier.padding(top = 11.dp).size(20.dp), shape = CircleShape,
+                color = if (active) MaterialTheme.colorScheme.primaryContainer else accent) {
+                Box(contentAlignment = Alignment.Center) {
+                    when {
+                        active -> CircularProgressIndicator(Modifier.size(12.dp), color = accent, strokeWidth = 2.dp)
+                        failed -> Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onError)
+                        else -> Icon(Icons.Outlined.TaskAlt, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                    }
+                }
             }
+        }
+        Column(Modifier.weight(1f).padding(bottom = 6.dp).graphitePanel().padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            content()
         }
     }
 }
@@ -798,7 +812,16 @@ private fun Answer(m: Message, live: Boolean, last: Boolean, hideError: Boolean,
                         if (rest.isNotEmpty()) SelectionContainer { Markdown(rest) }
                     } else if (p.text.isNotBlank()) SelectionContainer { Markdown(p.text.trim()) }
                 }
-                is Part.Tool -> ToolCard(p)
+                is Part.Tool -> {
+                    val command = p.input.str("command").orEmpty()
+                    val check = Regex("""(?i)(?:^|\s)(?:pytest|cargo test|go test|npm test|pnpm test|yarn test|lintDebug|testDebugUnitTest)(?=\s|$)""")
+                        .containsMatchIn(command)
+                    val failed = p.status in setOf("error", "failed")
+                    WorkStage(
+                        if (check) tr("Проверка", "Verification") else tr("Действие", "Action"),
+                        active = p.status != "completed" && !failed, failed = failed,
+                    ) { ToolCard(p) }
+                }
             }
         }
         if (live && m.parts.isEmpty()) Dots()
