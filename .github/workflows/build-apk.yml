@@ -36,7 +36,6 @@ jobs:
           export NINJA="$ANDROID_HOME/cmake/3.22.1/bin/ninja"
           mkdir -p engine/linux engine/llama
           sh engine/build-engine.sh
-          sh engine/build-loader.sh
           sh engine/build-linux.sh
           sh engine/build-llama.sh
       - name: Build and verify debug APK

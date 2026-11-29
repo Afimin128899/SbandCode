@@ -69,7 +69,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
         running = true
         log += "$ $cmd\n"
         scope.launch {
-            val out = runCatching { linux.run(cmd, brain.claude.dns()) }.getOrElse { it.message ?: it.toString() }
+            val out = runCatching { linux.run(cmd) }.getOrElse { it.message ?: it.toString() }
             log = (log + out + "\n\n").takeLast(20_000)
             running = false
         }

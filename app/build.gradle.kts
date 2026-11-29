@@ -13,8 +13,8 @@ android {
         applicationId = "app.sbandcode.android"
         minSdk = 28
         targetSdk = 35
-        versionCode = 20
-        versionName = "0.18"
+        versionCode = 21
+        versionName = "0.19"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -43,7 +43,8 @@ android {
         // opencode is an executable in jniLibs: it has to be unpacked onto disk to be run
         jniLibs.useLegacyPackaging = true
         // stripping would cut off the program Bun keeps appended to its own file
-        jniLibs.keepDebugSymbols += setOf("**/libopencode.so", "**/libldmusl.so", "**/libclaude.so", "**/liblinux.so", "**/libproot.so", "**/libprootloader.so", "**/libllamaserver.so", "**/libllamaserveri8mm.so")
+        jniLibs.excludes += setOf("**/libclaude.so", "**/libldmusl.so")
+        jniLibs.keepDebugSymbols += setOf("**/libopencode.so", "**/liblinux.so", "**/libproot.so", "**/libprootloader.so", "**/libllamaserver.so", "**/libllamaserveri8mm.so")
         resources.excludes += setOf("META-INF/*.kotlin_module", "META-INF/AL2.0", "META-INF/LGPL2.1")
     }
 }

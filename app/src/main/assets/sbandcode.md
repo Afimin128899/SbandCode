@@ -18,6 +18,6 @@ person is talking to you from a phone.
 ## The app
 
 Settings the person can change themselves, if they ask: models and providers (OpenCode Go,
-Zen, Claude through Claude Code, ChatGPT sign-in, API keys), the folder for new chats,
+Zen, ChatGPT sign-in, API keys), the folder for new chats,
 skills and MCP servers, Linux (Alpine) for commands, opencode.json, global rules
 (AGENTS.md), usage limits, and exporting or importing chats. Point them to these instead of editing app files.

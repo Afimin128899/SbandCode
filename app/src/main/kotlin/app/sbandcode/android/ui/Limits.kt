@@ -38,8 +38,6 @@ import app.sbandcode.android.Brain
 import app.sbandcode.android.data.objects
 import app.sbandcode.android.data.str
 import app.sbandcode.android.tr
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import org.json.JSONObject
 import java.text.DateFormat
 import java.time.Instant
@@ -99,20 +97,13 @@ private fun money(v: Double) = "$" + "%.2f".format(v)
 fun LimitsScreen(brain: Brain, back: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
-    var claude by remember { mutableStateOf<Result<JSONObject?>?>(null) }
     var opencode by remember { mutableStateOf<Result<JSONObject?>?>(null) }
     val uri = LocalUriHandler.current
-    val hasClaude = brain.integrations.firstOrNull { it.id == CLAUDE }?.connected == true && brain.claude.installed
     val hasOpencode = brain.integrations.any { (it.id == GO || it.id == ZEN) && it.connected }
 
     LaunchedEffect(round) {
         loading = true
-        coroutineScope {
-            val c = async { if (hasClaude) runCatching { brain.claude.usage() } else null }
-            val o = async { if (hasOpencode) runCatching { brain.opencodeLimits() } else null }
-            claude = c.await()
-            opencode = o.await()
-        }
+        opencode = if (hasOpencode) runCatching { brain.opencodeLimits() } else null
         loading = false
     }
 
@@ -121,19 +112,10 @@ fun LimitsScreen(brain: Brain, back: () -> Unit) {
         else IconButton({ round++ }) { Icon(Icons.Outlined.Refresh, tr("Обновить", "Refresh")) }
     }) { mod ->
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            if (!hasClaude && !hasOpencode) Text(
-                tr("Лимиты показываются для подписки Claude и для OpenCode Go или Zen. Подключите их в провайдерах.",
-                    "Limits are shown for a Claude plan and for OpenCode Go or Zen. Connect them in Providers."),
+            if (!hasOpencode) Text(
+                tr("Подключите OpenCode Go или Zen, чтобы увидеть лимиты.",
+                    "Connect OpenCode Go or Zen to view usage limits."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
-
-            if (hasClaude) Card("Claude") {
-                val r = claude
-                when {
-                    r == null -> Text(tr("Спрашиваю Claude Code…", "Asking Claude Code…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    r.isFailure -> Text(r.exceptionOrNull()?.message ?: "?", color = MaterialTheme.colorScheme.error)
-                    else -> ClaudeLimits(r.getOrNull())
-                }
-            }
 
             if (hasOpencode) Card("OpenCode") {
                 val r = opencode
@@ -151,41 +133,6 @@ fun LimitsScreen(brain: Brain, back: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
         }
-    }
-}
-
-@Composable
-private fun ClaudeLimits(u: JSONObject?) {
-    val limits = u?.optJSONObject("rate_limits")
-    if (u == null || limits == null) {
-        Text(tr("Claude Code не вернул лимиты. Они есть только у подписки Claude (Pro, Max, Team), не у ключа API.",
-            "Claude Code returned no limits. Only a Claude plan (Pro, Max, Team) has them, not an API key."),
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
-    }
-    u.str("subscription_type")?.let {
-        Text(tr("Подписка: ", "Plan: ") + it.replaceFirstChar { c -> c.uppercase() }, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    val rows = buildList {
-        fun window(key: String, title: String) {
-            val w = limits.optJSONObject(key) ?: return
-            add(Triple(title, if (w.isNull("utilization")) null else w.optDouble("utilization"), iso(w.str("resets_at"))))
-        }
-        window("five_hour", tr("Сессия (5 часов)", "Session (5 hours)"))
-        window("seven_day", tr("Неделя, все модели", "Week, all models"))
-        window("seven_day_opus", tr("Неделя, Opus", "Week, Opus"))
-        window("seven_day_sonnet", tr("Неделя, Sonnet", "Week, Sonnet"))
-        for (m in limits.optJSONArray("model_scoped").objects()) add(Triple(
-            tr("Неделя, ", "Week, ") + (m.str("display_name") ?: "?"),
-            if (m.isNull("utilization")) null else m.optDouble("utilization"), iso(m.str("resets_at"))))
-    }
-    for ((t, p, r) in rows) Meter(t, p, r)
-    limits.optJSONObject("extra_usage")?.takeIf { it.optBoolean("is_enabled") }?.let { e ->
-        val used = if (e.isNull("used_credits")) null else e.optDouble("used_credits")
-        val limit = if (e.isNull("monthly_limit")) null else e.optDouble("monthly_limit")
-        Meter(tr("Доп. использование", "Extra usage") + if (used != null && limit != null) " (${money(used / 100)} / ${money(limit / 100)})" else "",
-            if (e.isNull("utilization")) null else e.optDouble("utilization"), null)
     }
 }
 

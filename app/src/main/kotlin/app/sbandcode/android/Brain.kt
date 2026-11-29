@@ -33,7 +33,6 @@ import app.sbandcode.android.engine.ChatNotifications
 import app.sbandcode.android.engine.Api
 import app.sbandcode.android.engine.ApiError
 import app.sbandcode.android.engine.LocalConnectionError
-import app.sbandcode.android.engine.ClaudeCode
 import app.sbandcode.android.engine.Engine
 import app.sbandcode.android.engine.Linux
 import app.sbandcode.android.engine.ProjectGit
@@ -46,6 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -53,12 +53,13 @@ import java.io.IOException
 import java.io.File
 import java.util.UUID
 
+private const val CLAUDE_AGENT_ID = "claude-agent"
+
 /** Everything the screens show and do. The work itself is opencode's, running inside the app. */
 class Brain(app: Application) : AndroidViewModel(app) {
     private val ctx: Application get() = getApplication()
     val engine = Engine(app)
     val api = Api(engine)
-    val claude = ClaudeCode(app, engine)
     val linux = Linux(app, engine)
     val local = Local(app)
     val github = GitHubAccount(app)
@@ -67,10 +68,9 @@ class Brain(app: Application) : AndroidViewModel(app) {
         private set
 
     init {
-        engine.extraEnv = { claude.env() + linux.env(prefs.linux) + mapOf("OPENCODE_CONFIG_CONTENT" to builtIn()) }
+        engine.extraEnv = { linux.env(prefs.linux) + mapOf("OPENCODE_CONFIG_CONTENT" to builtIn()) }
         engine.beforeStart = {
-            claude.writeResolv()
-            linux.writeResolv(claude.dns())
+            linux.writeResolv()
             writePrompt()
         }
     }
@@ -321,13 +321,19 @@ class Brain(app: Application) : AndroidViewModel(app) {
         open?.let { id -> guard { loadMessages(id) } }
     }
 
-    suspend fun loadProviders() {
-        integrations = api.get("/api/integration").optJSONArray("data").objects().map { Integration.from(it) }
-            .sortedBy { it.name.lowercase() }
-        models = api.get("/api/model").optJSONArray("data").objects().map { Model.from(it) }
+    private val providerLoad = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun loadProviders() = providerLoad.withLock {
+        val nextIntegrations = api.get("/api/integration").getJSONArray("data").objects().map { Integration.from(it) }
+            .filterNot { it.id == CLAUDE_AGENT_ID }.sortedBy { it.name.lowercase() }
+        val nextModels = api.get("/api/model").getJSONArray("data").objects().map { Model.from(it) }
+            .filterNot { it.provider == CLAUDE_AGENT_ID }
             .sortedWith(compareBy<Model> { it.provider }.thenByDescending { it.released })
-        defaultModel = runCatching { api.get("/api/model/default").optJSONObject("data") }.getOrNull()
+        val nextDefault = runCatching { api.get("/api/model/default").optJSONObject("data") }.getOrNull()
             ?.let { "${it.str("providerID")}/${it.str("id")}" }
+        integrations = nextIntegrations
+        models = nextModels
+        defaultModel = nextDefault?.takeIf { it.substringBefore('/') != CLAUDE_AGENT_ID }
     }
 
     private suspend fun sessionPage(cursor: String? = null): JSONObject {
@@ -501,7 +507,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
                 viewModelScope.launch { guard { loadAsks() } }
             }
             type.startsWith("integration.") || type.startsWith("credential.") || type.startsWith("config.") ||
-                type.startsWith("provider.") || type.startsWith("model.") || type.startsWith("catalog.") -> {
+                type == "models-dev.refreshed" || type.startsWith("provider.") || type.startsWith("model.") || type.startsWith("catalog.") -> {
                 viewModelScope.launch { guard { loadProviders() } }
             }
         }
@@ -998,17 +1004,6 @@ class Brain(app: Application) : AndroidViewModel(app) {
         api.post("/api/integration/${Api.enc(integration)}/connect/oauth/${Api.enc(attempt)}/complete", jsonOf("code" to code.trim()))
     }
 
-    /** Tells opencode the person chose Claude Code, once `claude auth login` has gone through. */
-    suspend fun connectClaude() {
-        api.post("/api/integration/${ClaudeCode.ID}/connect/external", jsonOf("methodID" to ClaudeCode.METHOD))
-        // opencode asks Claude Code for its models in the background; they come a few seconds later
-        repeat(20) {
-            loadProviders()
-            if (models.any { it.provider == ClaudeCode.ID }) return
-            delay(1500)
-        }
-    }
-
     /** opencode's own limits: the Go allowance and Console budgets, when signed in to an opencode account. */
     suspend fun opencodeLimits(): JSONObject? = api.get("/api/experimental/usage/limits").optJSONObject("data")
 
@@ -1157,7 +1152,9 @@ class Brain(app: Application) : AndroidViewModel(app) {
 
     private fun builtIn(): String {
         val o = jsonOf("instructions" to JSONArray().put(promptFile.absolutePath))
-        local.provider(prefs.localContext)?.let { o.put("providers", jsonOf(Local.PROVIDER to it)) }
+        val providers = jsonOf(CLAUDE_AGENT_ID to jsonOf("disabled" to true))
+        local.provider(prefs.localContext)?.let { providers.put(Local.PROVIDER, it) }
+        o.put("providers", providers)
         // A plain conversation without tools: opencode then sends ~600 tokens instead of ~6000, which on a
         // phone's processor is the difference between seconds and minutes before the first word.
         o.put("agents", jsonOf(

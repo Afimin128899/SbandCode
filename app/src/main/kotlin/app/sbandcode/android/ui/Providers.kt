@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Login
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -96,13 +97,10 @@ fun Section(text: String) {
 
 const val GO = "opencode-go"
 const val ZEN = "opencode"
-const val CLAUDE = "claude-agent"
 
 private fun blurb(id: String) = when (id) {
     GO -> tr("Подписка opencode: Kimi, GLM, DeepSeek, Qwen, MiniMax и другие открытые модели за фиксированную цену.",
         "opencode's subscription: Kimi, GLM, DeepSeek, Qwen, MiniMax and other open models for a flat price.")
-    CLAUDE -> tr("Подписка Claude Pro или Max через официальный Claude Code.",
-        "A Claude Pro or Max plan through the official Claude Code.")
     ZEN -> tr("Аккаунт opencode: бесплатные модели, а с балансом все модели Zen, включая Claude, GPT и Gemini.",
         "Your opencode account: the free models, and with credit every Zen model, Claude, GPT and Gemini among them.")
     else -> null
@@ -125,9 +123,39 @@ private fun keyPage(id: String) = when (id) {
 fun Modifier.clickableRounded(onClick: () -> Unit) = clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick)
 
 @Composable
+private fun RefreshProviderModels(brain: Brain) {
+    val scope = rememberCoroutineScope()
+    var refreshing by remember { mutableStateOf(false) }
+    suspend fun refresh(manual: Boolean) {
+        try {
+            brain.loadProviders()
+        } catch (failure: kotlinx.coroutines.CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            if (manual) brain.notice = failure.message ?: tr("Не удалось обновить список моделей", "Could not refresh the model list")
+        }
+    }
+    LaunchedEffect(brain.ready) {
+        if (!brain.ready) return@LaunchedEffect
+        while (true) {
+            refresh(false)
+            delay(30_000)
+        }
+    }
+    if (refreshing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+    else IconButton({
+        refreshing = true
+        scope.launch {
+            try { refresh(true) } finally { refreshing = false }
+        }
+    }, enabled = brain.ready) { Icon(Icons.Outlined.Refresh, tr("Обновить список моделей", "Refresh model list")) }
+}
+
+@Composable
 fun ProvidersScreen(brain: Brain, back: () -> Unit) {
     var query by remember { mutableStateOf("") }
     Page(tr("Провайдеры", "Providers"), back, actions = {
+        RefreshProviderModels(brain)
         IconButton({ brain.screens.add("config") }) { Icon(Icons.Outlined.Settings, "opencode.json") }
     }) { mod ->
         LazyColumn(mod.navigationBarsPadding().imePadding()) {
@@ -137,7 +165,7 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
                 }
             }
             item { Section("opencode") }
-            for (id in listOf(GO, ZEN, CLAUDE)) {
+            for (id in listOf(GO, ZEN)) {
                 val p = brain.integrations.firstOrNull { it.id == id } ?: continue
                 item(key = "top:$id") {
                     Surface(
@@ -149,7 +177,7 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
                         Column(Modifier.padding(18.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Logo(30)
-                                Text(when (id) { ZEN -> "OpenCode Zen"; CLAUDE -> "Claude"; else -> p.name }, style = MaterialTheme.typography.titleMedium,
+                                Text(when (id) { ZEN -> "OpenCode Zen"; else -> p.name }, style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 12.dp).weight(1f))
                                 if (p.connected) Icon(Icons.Outlined.CheckCircle, tr("Подключён", "Connected"),
                                     tint = MaterialTheme.colorScheme.primary)
@@ -180,7 +208,7 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
                 }
             }
 
-            val others = brain.integrations.filter { it.id != GO && it.id != ZEN && it.id != CLAUDE }
+            val others = brain.integrations.filter { it.id != GO && it.id != ZEN }
             val mine = others.filter { it.connected }
             if (mine.isNotEmpty()) {
                 item { Section(tr("Подключённые", "Connected")) }
@@ -273,7 +301,7 @@ fun ProviderScreen(brain: Brain, id: String, back: () -> Unit) {
         }
     }
 
-    Page(when (id) { ZEN -> "OpenCode Zen"; CLAUDE -> "Claude"; else -> p.name }, back) { mod ->
+    Page(when (id) { ZEN -> "OpenCode Zen"; else -> p.name }, back, actions = { RefreshProviderModels(brain) }) { mod ->
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             blurb(id)?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -285,8 +313,6 @@ fun ProviderScreen(brain: Brain, id: String, back: () -> Unit) {
                     TextButton({ run { brain.disconnect(id) } }, enabled = !working) { Text(tr("Отключить", "Disconnect")) }
                 }
             }
-
-            if (id == CLAUDE) ClaudeSection(brain)
 
             for (m in p.oauth) OutlinedButton({
                 run {
