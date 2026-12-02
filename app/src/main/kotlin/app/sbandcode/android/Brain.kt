@@ -120,15 +120,17 @@ class Brain(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun saveQueue() {
+    private fun saveQueue(): Boolean {
         val saved = JSONObject()
         for ((id, items) in followUps) saved.put(id, JSONArray(items.map {
             jsonOf("key" to it.key, "text" to it.text, "files" to JSONArray(it.pictures))
         }))
         // A process restart must see the queue before an admitted message can leave the UI.
-        if (!queuePrefs.edit().putString("queue", saved.toString()).commit()) {
+        val savedOnDisk = queuePrefs.edit().putString("queue", saved.toString()).commit()
+        if (!savedOnDisk) {
             notice = tr("Не удалось сохранить очередь на диске", "Could not save the queue to disk")
         }
+        return savedOnDisk
     }
 
     fun sendingFollowUp(id: String, key: String) = activeFollowUps[id] == key
@@ -154,6 +156,15 @@ class Brain(app: Application) : AndroidViewModel(app) {
     }
     fun pendingFollowUps(id: String?) = followUps[id].orEmpty()
     fun followUpCount(id: String?) = pendingFollowUps(id).size
+
+    fun enqueueFollowUp(id: String, text: String, pictures: List<String> = emptyList()): Boolean {
+        if (text.isBlank() && pictures.isEmpty()) return false
+        val before = pendingFollowUps(id)
+        followUps[id] = before + FollowUp(text.trim(), pictures.toList())
+        if (!saveQueue()) { followUps[id] = before; return false }
+        if (ready) sendNextFollowUp(id) else pausedFollowUps[id] = true
+        return true
+    }
 
     fun editFollowUp(id: String, key: String, text: String) {
         if (sendingFollowUp(id, key)) return
@@ -727,9 +738,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
     fun send(text: String, pictures: List<String>) {
         val destination = open
         if (destination != null && (isRunning(destination) || followUpCount(destination) > 0)) {
-            followUps[destination] = followUps[destination].orEmpty() + FollowUp(text, pictures)
-            saveQueue()
-            sendNextFollowUp(destination)
+            if (!enqueueFollowUp(destination, text, pictures)) shared = text to pictures
             return
         }
         val m = currentModel() ?: return

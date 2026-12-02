@@ -44,7 +44,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -188,10 +188,10 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             SettingsLabel(tr("ДАННЫЕ И УПРАВЛЕНИЕ", "DATA AND CONTROL"))
             ExpandableSection(tr("Резервная копия чатов", "Chat backup"), revealBackup) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ backup.launch("SbandCode-chats.json") },
+                    FilledTonalButton({ backup.launch("SbandCode-chats.json") },
                         enabled = brain.ready && !transferring && brain.sessions.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth()) { Text(tr("Сохранить чаты", "Back up chats")) }
-                    OutlinedButton({ restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    FilledTonalButton({ restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                         enabled = brain.ready && !transferring, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("Восстановить из копии", "Restore from backup"))
                     }
@@ -202,13 +202,13 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
 
             ExpandableSection(tr("Дополнительно", "Advanced"), revealAdvanced) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ brain.screens.add("local") }, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton({ brain.screens.add("local") }, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("Локальные модели", "Local models"))
                     }
-                    OutlinedButton({ brain.screens.add("limits") }, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton({ brain.screens.add("limits") }, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("Лимиты и использование", "Limits and usage"))
                     }
-                    OutlinedButton({ brain.screens.add("config") }, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton({ brain.screens.add("config") }, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("Конфигурация OpenCode", "OpenCode configuration"))
                     }
                     Text(tr("Правила для модели", "Rules for the model"), style = MaterialTheme.typography.titleSmall,
@@ -216,17 +216,17 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                     Text(tr("Общий AGENTS.md для всех чатов", "Global AGENTS.md for every chat"),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     rules?.let { r ->
-                        OutlinedTextField(r, { rules = it }, minLines = 3, maxLines = 12,
+                        MidnightTextField(r, { rules = it }, minLines = 3, maxLines = 12,
                             placeholder = { Text(tr("Например: отвечай кратко и по-русски", "For example: answer briefly")) },
                             modifier = Modifier.fillMaxWidth())
-                        OutlinedButton({ scope.launch { runCatching { brain.saveRules(r) } } }, modifier = Modifier.fillMaxWidth()) {
+                        FilledTonalButton({ scope.launch { runCatching { brain.saveRules(r) } } }, modifier = Modifier.fillMaxWidth()) {
                             Text(tr("Сохранить правила", "Save rules"))
                         }
                     }
-                    OutlinedButton({ brain.restart() }, modifier = Modifier.fillMaxWidth()) {
+                    FilledTonalButton({ brain.restart() }, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("Перезапустить OpenCode", "Restart OpenCode"))
                     }
-                    OutlinedButton({ wipe = true }, enabled = brain.sessions.isNotEmpty(),
+                    FilledTonalButton({ wipe = true }, enabled = brain.sessions.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth()) { Text(tr("Удалить все чаты", "Delete all chats")) }
                 }
             }
@@ -247,7 +247,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
         }
-        OutlinedTextField(query, { query = it }, singleLine = true,
+        MidnightTextField(query, { query = it }, singleLine = true,
             placeholder = { Text(tr("Поиск в настройках", "Search settings")) },
             shape = RoundedCornerShape(50), leadingIcon = { Icon(Icons.Filled.Search, null) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp))

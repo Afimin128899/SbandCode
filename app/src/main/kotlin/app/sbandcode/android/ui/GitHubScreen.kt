@@ -96,7 +96,7 @@ fun GitHubScreen(brain: Brain, back: () -> Unit) {
                         runCatching { browser.openUri("https://github.com/settings/personal-access-tokens/new?name=SbandCode&contents=write") }
                             .onFailure { problem = tr("Не удалось открыть браузер", "Could not open the browser") }
                     }) { Text(tr("Создать токен на GitHub", "Create token on GitHub")) }
-                    OutlinedTextField(token, { token = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    MidnightTextField(token, { token = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                         enabled = !loading, label = { Text(tr("Токен GitHub", "GitHub token")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         visualTransformation = PasswordVisualTransformation())

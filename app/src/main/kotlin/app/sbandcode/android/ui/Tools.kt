@@ -38,7 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -161,7 +161,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                 Text(tr("GitHub или файл", "GitHub or file"), style = MaterialTheme.typography.titleMedium)
                 Text(tr("Можно установить репозиторий с несколькими скиллами", "A repository can contain several skills"),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(address, { address = it; installError = null; installResult = null; brain.dismissSkillStatus() },
+                MidnightTextField(address, { address = it; installError = null; installResult = null; brain.dismissSkillStatus() },
                     label = { Text(tr("Ссылка на GitHub или ZIP", "GitHub or ZIP link")) },
                     singleLine = true, enabled = !brain.installingSkill, modifier = Modifier.fillMaxWidth())
                 Button({
@@ -171,7 +171,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                 }, enabled = address.isNotBlank() && !busy && !brain.installingSkill, modifier = Modifier.fillMaxWidth()) {
                     Text(if (brain.installingSkill) tr("Устанавливаю…", "Installing…") else tr("Установить по ссылке", "Install from link"))
                 }
-                OutlinedButton({ brain.dismissSkillStatus(); pick.launch(arrayOf("*/*")) },
+                FilledTonalButton({ brain.dismissSkillStatus(); pick.launch(arrayOf("*/*")) },
                     enabled = !busy && !brain.installingSkill, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.FileUpload, null, Modifier.size(18.dp))
                     Text(tr("Выбрать файл или ZIP", "Choose file or ZIP"), Modifier.padding(start = 8.dp))
@@ -190,7 +190,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp)).padding(18.dp))
             if (!installed.isNullOrEmpty()) {
-                OutlinedTextField(filter, { filter = it }, label = { Text(tr("Найти скилл", "Find a skill")) },
+                MidnightTextField(filter, { filter = it }, label = { Text(tr("Найти скилл", "Find a skill")) },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 val matching = installed.filter { (it.str("name").orEmpty() + " " + it.str("bundle").orEmpty()).contains(filter.trim(), ignoreCase = true) }
                 if (matching.isEmpty()) Text(tr("Совпадений нет", "No matches"),
@@ -253,7 +253,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                     }
                     IconButton({ deleting = name to true }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete"), tint = MaterialTheme.colorScheme.error) }
                 }
-                OutlinedButton({ adding = true }, enabled = !busy,
+                FilledTonalButton({ adding = true }, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
                     Text(tr("Добавить MCP-сервер", "Add an MCP server"), Modifier.padding(start = 8.dp))
@@ -291,20 +291,20 @@ private fun McpDialog(onDone: (String, JSONObject) -> Unit, onCancel: () -> Unit
         title = { Text(tr("MCP-сервер", "MCP server")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it.trim() }, singleLine = true, label = { Text(tr("Имя", "Name")) },
+                MidnightTextField(name, { name = it.trim() }, singleLine = true, label = { Text(tr("Имя", "Name")) },
                     modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(remote, { remote = true }, label = { Text(tr("Удалённый", "Remote")) })
                     FilterChip(!remote, { remote = false }, label = { Text(tr("Локальный", "Local")) })
                 }
                 if (remote) {
-                    OutlinedTextField(url, { url = it.trim() }, singleLine = true, label = { Text("URL") },
+                    MidnightTextField(url, { url = it.trim() }, singleLine = true, label = { Text("URL") },
                         placeholder = { Text("https://mcp.example.com/mcp") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(headers, { headers = it }, label = { Text(tr("Заголовки, по одному: Имя: значение", "Headers, one per line: Name: value")) },
+                    MidnightTextField(headers, { headers = it }, label = { Text(tr("Заголовки, по одному: Имя: значение", "Headers, one per line: Name: value")) },
                         minLines = 2, textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                         modifier = Modifier.fillMaxWidth())
                 } else {
-                    OutlinedTextField(command, { command = it }, label = { Text(tr("Команда", "Command")) },
+                    MidnightTextField(command, { command = it }, label = { Text(tr("Команда", "Command")) },
                         placeholder = { Text("python3 server.py") }, modifier = Modifier.fillMaxWidth())
                 }
             }

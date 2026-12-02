@@ -81,29 +81,29 @@ fun PlannerScreen(brain: Brain, back: () -> Unit) {
                 tr("Опишите задачу. ИИ уточнит детали и поможет составить план. Выполнение не запускается.",
                     "Describe a task. AI clarifies details and helps draft a plan. It will not execute it."))
             Text(brain.folderLabel(directory.absolutePath), style = MaterialTheme.typography.labelMedium)
-            OutlinedTextField(idea, { idea = it }, label = { Text(tr("Идея и пожелания", "Idea and goals")) },
+            MidnightTextField(idea, { idea = it }, label = { Text(tr("Идея и пожелания", "Idea and goals")) },
                 minLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth())
-            OutlinedButton({
+            FilledTonalButton({
                 idea = brain.messages.filter { it.role == "user" || it.role == "assistant" }
                     .takeLast(12).joinToString("\n\n") { "${it.role}: ${it.text}" }.takeLast(12000)
             }, enabled = !busy && brain.messages.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text(tr("Взять за основу текущий чат", "Use current chat")) }
             if (questions.isNotBlank()) {
                 Text(questions, style = MaterialTheme.typography.bodyLarge)
-                OutlinedTextField(answers, { answers = it }, label = { Text(tr("Ответы на вопросы", "Your answers")) },
+                MidnightTextField(answers, { answers = it }, label = { Text(tr("Ответы на вопросы", "Your answers")) },
                     minLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth())
             }
             if (result.isBlank()) Button({ generate("create") }, enabled = canGenerate && (questions.isBlank() || answers.isNotBlank()), modifier = Modifier.fillMaxWidth()) {
                 Text(if (busy) tr("Составляем план…", "Drafting plan…") else tr("Составить", "Create plan"))
             }
             if (result.isNotBlank()) {
-                if (editing) OutlinedTextField(result, { result = it }, label = { Text(tr("План", "Plan")) },
+                if (editing) MidnightTextField(result, { result = it }, label = { Text(tr("План", "Plan")) },
                     minLines = 8, maxLines = 20, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 else androidx.compose.foundation.text.selection.SelectionContainer { Markdown(result) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ editing = !editing }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(if (editing) tr("Готово", "Done") else tr("Редактировать", "Edit")) }
-                    OutlinedButton({ clipboard.setText(AnnotatedString(result)) }, modifier = Modifier.weight(1f)) { Text(tr("Копировать", "Copy")) }
+                    FilledTonalButton({ editing = !editing }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(if (editing) tr("Готово", "Done") else tr("Редактировать", "Edit")) }
+                    FilledTonalButton({ clipboard.setText(AnnotatedString(result)) }, modifier = Modifier.weight(1f)) { Text(tr("Копировать", "Copy")) }
                 }
-                OutlinedTextField(refinement, { refinement = it }, label = { Text(tr("Что дополнить?", "What should we add?")) },
+                MidnightTextField(refinement, { refinement = it }, label = { Text(tr("Что дополнить?", "What should we add?")) },
                     minLines = 2, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 Button({ generate("add") }, enabled = canGenerate && proposal.isBlank(), modifier = Modifier.fillMaxWidth()) {
                     Text(if (mode == "add") tr("Дополняем план…", "Refining plan…") else tr("Дополнить", "Refine"))
@@ -119,7 +119,7 @@ fun PlannerScreen(brain: Brain, back: () -> Unit) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
-                OutlinedButton({ generate(retry) }, enabled = canGenerate) { Text(tr("Повторить попытку", "Retry")) }
+                FilledTonalButton({ generate(retry) }, enabled = canGenerate) { Text(tr("Повторить попытку", "Retry")) }
             }
             if (!brain.ready || brain.currentModel() == null) Text(tr("Подключите модель в настройках API", "Connect a model in API settings"))
         }

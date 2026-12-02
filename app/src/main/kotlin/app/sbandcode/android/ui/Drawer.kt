@@ -224,7 +224,7 @@ fun Drawer(brain: Brain, close: () -> Unit) {
         AlertDialog(
             onDismissRequest = { renaming = null },
             title = { Text(tr("Название чата", "Chat name")) },
-            text = { OutlinedTextField(title, { title = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+            text = { MidnightTextField(title, { title = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
             confirmButton = { TextButton({ brain.rename(chat, title); renaming = null }) { Text(tr("Сохранить", "Save")) } },
             dismissButton = { TextButton({ renaming = null }) { Text(tr("Отмена", "Cancel")) } },
         )

@@ -71,7 +71,7 @@ fun ModelSheet(brain: Brain, close: () -> Unit) {
                 Text(brain.models.size.toString(), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OutlinedTextField(
+            MidnightTextField(
                 query, { query = it },
                 placeholder = { Text(tr("Поиск моделей", "Search models")) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) },

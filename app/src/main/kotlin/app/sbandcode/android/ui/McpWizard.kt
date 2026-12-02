@@ -57,15 +57,15 @@ fun McpWizard(brain: Brain, onDone: suspend (String, JSONObject) -> Unit, onCanc
                     FilterChip(!remote, { remote = false }, label = { Text(tr("Локальный stdio", "Local stdio")) })
                 }
                 1 -> {
-                    OutlinedTextField(name, { name = it }, label = { Text(tr("Имя", "Name")) }, modifier = Modifier.fillMaxWidth())
+                    MidnightTextField(name, { name = it }, label = { Text(tr("Имя", "Name")) }, modifier = Modifier.fillMaxWidth())
                     if (remote) {
-                        OutlinedTextField(url, { url = it }, label = { Text("URL") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(headers, { headers = it }, label = { Text(tr("Заголовки: Имя: значение", "Headers: Name: value")) },
+                        MidnightTextField(url, { url = it }, label = { Text("URL") }, modifier = Modifier.fillMaxWidth())
+                        MidnightTextField(headers, { headers = it }, label = { Text(tr("Заголовки: Имя: значение", "Headers: Name: value")) },
                             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                     } else {
                         Text(tr("Команда и аргументы в JSON. Проверка запускает процесс и выполняет только MCP initialize.",
                             "Command and arguments in JSON. Checking starts the process and sends only MCP initialize."))
-                        OutlinedTextField(command, { command = it }, placeholder = { Text("[\"python3\", \"server.py\"]") },
+                        MidnightTextField(command, { command = it }, placeholder = { Text("[\"python3\", \"server.py\"]") },
                             label = { Text(tr("Команда", "Command")) }, minLines = 2, modifier = Modifier.fillMaxWidth())
                     }
                 }

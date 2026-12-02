@@ -29,7 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -143,7 +143,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                             modifier = Modifier.padding(12.dp).horizontalScroll(rememberScrollState()))
                     }
                 }
-                OutlinedTextField(command, { command = it }, singleLine = true,
+                MidnightTextField(command, { command = it }, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     placeholder = { Text("apk add python3") },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -157,7 +157,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                     Text(if (running) tr("Выполняется…", "Running…") else tr("Запустить", "Run"))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ run("cat /etc/alpine-release; uname -m; apk --version") }, enabled = !running) {
+                    FilledTonalButton({ run("cat /etc/alpine-release; uname -m; apk --version") }, enabled = !running) {
                         Text(tr("Проверить", "Check"))
                     }
                 }

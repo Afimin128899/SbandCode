@@ -24,7 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -116,7 +116,7 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
                 TextButton({ listRevision++ }) { Text(tr("Повторить", "Retry")) }
             }
             names?.forEachIndexed { index, title ->
-                if (title.isNotBlank()) OutlinedButton({ slot = index; listing = false }, modifier = Modifier.fillMaxWidth()) { Text(title) }
+                if (title.isNotBlank()) FilledTonalButton({ slot = index; listing = false }, modifier = Modifier.fillMaxWidth()) { Text(title) }
             }
             Button({ slot = names?.indexOfFirst { it.isBlank() }?.takeIf { it >= 0 } ?: 0; listing = false },
                 enabled = names?.any { it.isBlank() } == true, modifier = Modifier.fillMaxWidth()) { Text(tr("Добавить подключение", "Add connection")) }
@@ -142,16 +142,16 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
                     }
                     Text(tr("Для GPT-6.2 Sol выберите Responses. Базовый URL должен заканчиваться на /v1, без /responses.",
                         "For GPT-6.2 Sol select Responses. Use a base URL ending in /v1, without /responses."), style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(profile.name, { profile = profile.copy(name = it) }, Modifier.fillMaxWidth(),
+                    MidnightTextField(profile.name, { profile = profile.copy(name = it) }, Modifier.fillMaxWidth(),
                         label = { Text(tr("Имя провайдера", "Provider name")) },
                         singleLine = true, enabled = edit, shape = RoundedCornerShape(16.dp))
-                    OutlinedTextField(profile.address, { profile = profile.copy(address = it) }, Modifier.fillMaxWidth(),
+                    MidnightTextField(profile.address, { profile = profile.copy(address = it) }, Modifier.fillMaxWidth(),
                         label = { Text(tr("Базовый URL", "Base URL")) },
                         placeholder = { Text("https://example.com/v1") },
                         singleLine = true, enabled = edit,
                         shape = RoundedCornerShape(16.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-                    OutlinedTextField(profile.key, { profile = profile.copy(key = it) }, Modifier.fillMaxWidth(),
+                    MidnightTextField(profile.key, { profile = profile.copy(key = it) }, Modifier.fillMaxWidth(),
                         label = { Text(tr("Ключ API (если требуется)", "API key (if required)")) },
                         singleLine = true, enabled = edit, shape = RoundedCornerShape(16.dp),
                         visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -172,10 +172,10 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
                         "Enter model IDs or fetch the list from the server."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedTextField(ids, { ids = it }, Modifier.fillMaxWidth(),
+                    MidnightTextField(ids, { ids = it }, Modifier.fillMaxWidth(),
                         label = { Text(tr("Один ID на строку", "One ID per line")) },
                         minLines = 3, enabled = edit, shape = RoundedCornerShape(16.dp))
-                    OutlinedButton({
+                    FilledTonalButton({
                         perform {
                             val found = profile.listModels()
                             if (found.isEmpty()) {
@@ -201,10 +201,10 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
                     Text(tr("Возможности моделей", "Model capabilities"), style = MaterialTheme.typography.titleMedium)
                     Text(tr("Лимиты применяются ко всем моделям этого подключения. Укажите значения, которые поддерживает ваш сервер.",
                         "Limits apply to every model in this connection. Use values supported by your server."), style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(contextText, { contextText = it },
+                    MidnightTextField(contextText, { contextText = it },
                         label = { Text(tr("Контекст, токенов", "Context tokens")) }, enabled = edit, modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    OutlinedTextField(outputText, { outputText = it },
+                    MidnightTextField(outputText, { outputText = it },
                         label = { Text(tr("Максимальный ответ, токенов", "Maximum output tokens")) }, enabled = edit, modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

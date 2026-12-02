@@ -41,7 +41,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -258,7 +258,7 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
             }
             item { Section(tr("Все провайдеры", "Every provider")) }
             item {
-                OutlinedTextField(query, { query = it }, singleLine = true, shape = RoundedCornerShape(18.dp),
+                MidnightTextField(query, { query = it }, singleLine = true, shape = RoundedCornerShape(18.dp),
                     placeholder = { Text(tr("Поиск", "Search")) }, leadingIcon = { Icon(Icons.Filled.Search, null) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp))
             }
@@ -306,7 +306,7 @@ private fun Line(brain: Brain, p: Integration) {
 fun KeyField(value: String, onValue: (String) -> Unit, label: String) {
     var shown by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
-    OutlinedTextField(
+    MidnightTextField(
         value, onValue,
         label = { Text(label) },
         singleLine = true,
@@ -376,7 +376,7 @@ fun ProviderScreen(brain: Brain, id: String, back: () -> Unit) {
                 shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(tr("Подключение", "Connection"), style = MaterialTheme.typography.titleMedium)
-                    for (m in p.oauth) OutlinedButton({
+                    for (m in p.oauth) FilledTonalButton({
                         run {
                             val a = brain.oauth(id, m.id)
                             a.str("url")?.let { runCatching { uri.openUri(it) } }
@@ -447,7 +447,7 @@ fun ProviderScreen(brain: Brain, id: String, back: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     a.str("instructions")?.let { SelectionContainer { Text(it) } }
                     a.str("url")?.let { u -> TextButton({ runCatching { uri.openUri(u) } }) { Text(tr("Открыть страницу", "Open the page")) } }
-                    if (a.str("mode") == "code") OutlinedTextField(code, { code = it }, singleLine = true,
+                    if (a.str("mode") == "code") MidnightTextField(code, { code = it }, singleLine = true,
                         label = { Text(tr("Код со страницы", "Code from the page")) })
                     else Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -483,11 +483,11 @@ fun ConfigScreen(brain: Brain, back: () -> Unit) {
                 "opencode's settings, as on a computer: your own providers, MCP servers, agents. You can paste your whole opencode.json."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             val t = text
-            if (t != null) OutlinedTextField(t, { text = it; result = null }, minLines = 14,
+            if (t != null) MidnightTextField(t, { text = it; result = null }, minLines = 14,
                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
                 modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton({ clipboard.getText()?.text?.let { text = it; result = null } }) {
+                FilledTonalButton({ clipboard.getText()?.text?.let { text = it; result = null } }) {
                     Icon(Icons.Filled.ContentPaste, null, Modifier.size(18.dp))
                     Text(tr("Вставить", "Paste"), Modifier.padding(start = 6.dp))
                 }
@@ -538,7 +538,7 @@ fun FormDialog(form: JSONObject, onAnswer: (JSONObject) -> Unit, onCancel: () ->
                                     color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
                         }
-                    } else OutlinedTextField((values[k] as? String).orEmpty(), { values[k] = it },
+                    } else MidnightTextField((values[k] as? String).orEmpty(), { values[k] = it },
                         placeholder = { f.str("placeholder")?.let { Text(it) } }, modifier = Modifier.fillMaxWidth())
                 }
             }

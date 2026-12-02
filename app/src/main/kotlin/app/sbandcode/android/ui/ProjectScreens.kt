@@ -98,7 +98,7 @@ fun ChatSearchScreen(brain: Brain, back: () -> Unit) {
     Page(tr("Поиск по чатам", "Search chats"), back) { mod ->
         Column(mod.navigationBarsPadding().imePadding().padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+            MidnightTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                 placeholder = { Text(tr("Сообщение, файл или тема…", "Message, file or topic…")) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) })
             Choice(tr("Проект", "Project"), projects.map { it to brain.folderLabel(it) }, filter) { filter = it }
@@ -182,7 +182,7 @@ fun ProfilesScreen(brain: Brain, back: () -> Unit) {
     renaming?.let { original ->
         var title by remember(original) { mutableStateOf(original.name ?: brain.folderLabel(original.directory)) }
         AlertDialog(onDismissRequest = { renaming = null }, title = { Text(tr("Имя проекта", "Project name")) },
-            text = { OutlinedTextField(title, { title = it }, singleLine = true) },
+            text = { MidnightTextField(title, { title = it }, singleLine = true) },
             confirmButton = { TextButton({ brain.saveProfile(original.copy(name = title.trim())); renaming = null }, enabled = title.isNotBlank()) { Text(tr("Сохранить", "Save")) } },
             dismissButton = { TextButton({ renaming = null }) { Text(tr("Отмена", "Cancel")) } })
     }
@@ -378,7 +378,7 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
                     val paths = selected.toList()
                     work { diff = git.diff(paths).ifBlank { tr("Для выбранных файлов нет текстового diff", "No text diff for selected files") } }
                 }, enabled = selected.isNotEmpty() && !pending) { Text(tr("Посмотреть diff выбранных файлов", "Review selected diff")) }
-                OutlinedTextField(commit, { commit = it }, modifier = Modifier.fillMaxWidth(),
+                MidnightTextField(commit, { commit = it }, modifier = Modifier.fillMaxWidth(),
                     label = { Text(tr("Сообщение коммита", "Commit message")) })
                 TextButton({ suggest = true }, enabled = selected.isNotEmpty() && !pending && brain.currentModel() != null) {
                     Text(tr("Попросить модель предложить сообщение", "Ask the model for a commit message"))
@@ -433,7 +433,7 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
     if (showClone && !showCloneFolder) AlertDialog(onDismissRequest = { showClone = false },
         title = { Text(tr("Клонировать репозиторий", "Clone repository")) },
         text = { Column {
-            OutlinedTextField(cloneUrl, { cloneUrl = it }, label = { Text("GitHub URL") }, singleLine = true)
+            MidnightTextField(cloneUrl, { cloneUrl = it }, label = { Text("GitHub URL") }, singleLine = true)
             TextButton({ showCloneFolder = true }) { Text(brain.folder().absolutePath) }
             Text(tr("Клон будет создан в новой подпапке. Поддерживаются публичные репозитории.",
                 "A new subfolder will be created. Public repositories are supported."))
@@ -453,9 +453,9 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
         AlertDialog(onDismissRequest = { prTarget = null }, title = { Text(tr("Черновик pull request", "Pull request draft")) },
             text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${target.repository} · ${target.branch}")
-                OutlinedTextField(prBase, { prBase = it }, label = { Text(tr("Целевая ветка", "Base branch")) }, singleLine = true)
-                OutlinedTextField(prTitle, { prTitle = it }, label = { Text(tr("Заголовок", "Title")) }, singleLine = true)
-                OutlinedTextField(prBody, { prBody = it }, label = { Text(tr("Описание", "Description")) }, maxLines = 8)
+                MidnightTextField(prBase, { prBase = it }, label = { Text(tr("Целевая ветка", "Base branch")) }, singleLine = true)
+                MidnightTextField(prTitle, { prTitle = it }, label = { Text(tr("Заголовок", "Title")) }, singleLine = true)
+                MidnightTextField(prBody, { prBody = it }, label = { Text(tr("Описание", "Description")) }, maxLines = 8)
             } },
             confirmButton = { TextButton({
                 val compare = Uri.parse("https://github.com/${target.repository}/compare/${Uri.encode(prBase.trim())}...${Uri.encode(target.branch)}")
@@ -627,7 +627,7 @@ fun PreviewScreen(brain: Brain, back: () -> Unit) {
     var error by remember { mutableStateOf(false) }
     Page(tr("Веб-предпросмотр", "Web preview"), back) { mod ->
         Column(mod.navigationBarsPadding().imePadding().fillMaxSize()) {
-            OutlinedTextField(address, { address = it; error = false },
+            MidnightTextField(address, { address = it; error = false },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
                 label = { Text(tr("Адрес локального сервера", "Local server URL")) }, isError = error,
                 trailingIcon = { IconButton({

@@ -87,7 +87,7 @@ fun FolderDialog(brain: Brain, close: () -> Unit) {
                     RadioButton(choice == v, { choice = v })
                     Text(label, style = MaterialTheme.typography.bodyMedium)
                 }
-                if (choice == "own") OutlinedTextField(path, { path = it.trim() }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (choice == "own") MidnightTextField(path, { path = it.trim() }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (choice != "app" && !brain.filesGranted) {
                     Text(tr("Нужно разрешение «Доступ ко всем файлам».", "This needs the “Access all files” permission."),
                         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,

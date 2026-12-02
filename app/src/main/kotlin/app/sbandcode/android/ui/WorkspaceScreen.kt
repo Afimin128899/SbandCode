@@ -37,7 +37,7 @@ fun WorkspaceScreen(brain: Brain, back: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(destinations.filter { it.title.contains(query.trim(), true) }, key = { it.route }) { item ->
                     Surface(onClick = { brain.screens.add(item.route) }, shape = RoundedCornerShape(30.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.fillMaxWidth().height(160.dp)) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
                             Text(item.title, style = MaterialTheme.typography.titleMedium)
@@ -49,7 +49,7 @@ fun WorkspaceScreen(brain: Brain, back: () -> Unit) {
                     Text(tr("Ничего не найдено", "No results"), Modifier.padding(24.dp))
                 }
             }
-            OutlinedTextField(query, { query = it }, placeholder = { Text(tr("Поиск", "Search")) }, singleLine = true,
+            MidnightTextField(query, { query = it }, placeholder = { Text(tr("Поиск", "Search")) }, singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Search, null) }, shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,

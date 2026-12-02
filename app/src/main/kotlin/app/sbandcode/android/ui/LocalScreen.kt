@@ -27,7 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -192,10 +192,10 @@ fun LocalScreen(brain: Brain, back: () -> Unit) {
             Section(tr("Своя модель", "A model of your own"))
             Text(tr("Ссылка на файл .gguf на Hugging Face (кнопка «download» у файла).", "A link to a .gguf file on Hugging Face (the file's download button)."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedTextField(link, { link = it.trim() }, singleLine = true, placeholder = { Text("https://huggingface.co/…/model.gguf") },
+            MidnightTextField(link, { link = it.trim() }, singleLine = true, placeholder = { Text("https://huggingface.co/…/model.gguf") },
                 modifier = Modifier.fillMaxWidth())
             val linkId = link.substringAfterLast('/').substringBefore('?').removeSuffix(".gguf").lowercase().replace(Regex("[^a-z0-9._-]+"), "-")
-            OutlinedButton({
+            FilledTonalButton({
                 val fixed = link.replace("/blob/", "/resolve/")
                 download = linkId to listOf(fixed)
             }, enabled = link.startsWith("https://huggingface.co/") && link.contains(".gguf") && linkId.any(Char::isLetterOrDigit) && progress[linkId] == null && linkId !in installed && linkId !in transfers) {

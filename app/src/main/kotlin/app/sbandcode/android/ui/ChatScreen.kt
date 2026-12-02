@@ -74,6 +74,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -218,8 +219,8 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                 }
             },
             actions = {
-                IconButton({ brain.openSession(null) }, enabled = id != null) {
-                    Icon(Icons.Filled.Add, tr("Новый чат", "New chat"))
+                IconButton({ showQueue = true }, enabled = id != null) {
+                    Icon(Icons.Filled.Add, tr("Дополнить задачу", "Add follow-up"))
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -316,7 +317,6 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Row(Modifier.padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     val paused = brain.canRetryFollowUps(id)
@@ -415,7 +415,7 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                         }) { Icon(Icons.Filled.Close, tr("Удалить шаблон", "Remove template")) }
                     }
                 }
-                OutlinedTextField(template, { template = it }, label = { Text(tr("Новый шаблон", "New template")) })
+                MidnightTextField(template, { template = it }, label = { Text(tr("Новый шаблон", "New template")) })
                 TextButton({
                     templates = templates + template.trim()
                     brain.saveTemplates(directory, templates)
@@ -447,27 +447,48 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FollowUpQueue(brain: Brain, id: String, dismiss: () -> Unit) {
     val pending = brain.pendingFollowUps(id)
     var editingKey by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf("") }
+    var addition by remember(id) { mutableStateOf(brain.draft("followup:$id").first) }
+    LaunchedEffect(id, addition) { brain.saveDraft("followup:$id", addition, emptyList()) }
+    var deleting by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = dismiss,
-        title = { Text(tr("Очередь дополнений", "Follow-up queue")) },
-        text = {
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Дополнить задачу", "Add to task"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                IconButton(dismiss) { Icon(Icons.Filled.Close, tr("Закрыть", "Close")) }
+            }
+            Text(tr("Уточнение уйдёт следующим сообщением после текущего ответа. Если ответа сейчас нет — отправится сразу.",
+                "A follow-up sends after the current response. If idle, it sends immediately."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MidnightTextField(addition, { addition = it }, placeholder = { Text(tr("Что добавить или уточнить?", "What should we add or clarify?")) },
+                modifier = Modifier.fillMaxWidth(), maxLines = 4)
+            Button({ if (brain.enqueueFollowUp(id, addition)) addition = "" }, enabled = addition.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Add, null)
+                Text(tr("Добавить уточнение", "Add follow-up"), Modifier.padding(start = 8.dp))
+            }
             if (pending.isEmpty()) {
-                Text(tr("Очередь пуста", "The queue is empty"))
+                Text(tr("Нет ожидающих сообщений", "No pending messages"), style = MaterialTheme.typography.bodySmall)
             } else {
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 360.dp),
+                    modifier = Modifier.heightIn(max = 320.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     itemsIndexed(pending, key = { _, item -> item.key }) { index, item ->
-                        Column {
+                        Column(Modifier.fillMaxWidth().graphitePanel().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(tr("Дополнение ${index + 1}", "Follow-up ${index + 1}"), style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary)
                             if (editingKey == item.key) {
-                                TextField(
+                                MidnightTextField(
                                     value = draft,
                                     onValueChange = { draft = it },
                                     modifier = Modifier.fillMaxWidth(),
@@ -486,25 +507,25 @@ private fun FollowUpQueue(brain: Brain, id: String, dismiss: () -> Unit) {
                                     style = MaterialTheme.typography.labelMedium,
                                 )
                             }
-                            Row {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 if (editingKey == item.key) {
-                                    TextButton(
+                                    FilledTonalButton(
                                         onClick = {
                                             brain.editFollowUp(id, item.key, draft)
                                             editingKey = null
                                         },
-                                        enabled = !sending && (draft.isNotBlank() || item.pictures.isNotEmpty()),
+                                        enabled = !sending && (draft.isNotBlank() || item.pictures.isNotEmpty()), modifier = Modifier.weight(1f),
                                     ) { Text(tr("Сохранить", "Save")) }
-                                    TextButton({ editingKey = null }) { Text(tr("Отмена", "Cancel")) }
+                                    FilledTonalButton({ editingKey = null }, modifier = Modifier.weight(1f)) { Text(tr("Отмена", "Cancel")) }
                                 } else {
-                                    TextButton({ draft = item.text; editingKey = item.key }, enabled = !sending) {
+                                    FilledTonalButton({ draft = item.text; editingKey = item.key }, enabled = !sending, modifier = Modifier.weight(1f)) {
                                         Text(tr("Править", "Edit"))
                                     }
-                                    TextButton({ brain.moveFollowUpUp(id, item.key) }, enabled = !sending && index > 0 && !brain.sendingFollowUp(id, pending[index - 1].key)) {
-                                        Text(tr("Выше", "Up"))
+                                    if (index > 0) IconButton({ brain.moveFollowUpUp(id, item.key) }, enabled = !sending && !brain.sendingFollowUp(id, pending[index - 1].key)) {
+                                        Icon(Icons.Filled.ExpandLess, tr("Поднять выше", "Move up"))
                                     }
-                                    TextButton({ brain.removeFollowUp(id, item.key) }, enabled = !sending) {
-                                        Text(tr("Удалить", "Remove"))
+                                    IconButton({ deleting = item.key }, enabled = !sending) {
+                                        Icon(Icons.Filled.Close, tr("Удалить", "Remove"), tint = MaterialTheme.colorScheme.error)
                                     }
                                 }
                             }
@@ -512,9 +533,13 @@ private fun FollowUpQueue(brain: Brain, id: String, dismiss: () -> Unit) {
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(dismiss) { Text(tr("Закрыть", "Close")) } },
-    )
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+    deleting?.let { key -> AlertDialog(onDismissRequest = { deleting = null },
+        title = { Text(tr("Удалить дополнение?", "Delete follow-up?")) },
+        confirmButton = { Button({ brain.removeFollowUp(id, key); deleting = null }) { Text(tr("Удалить", "Delete")) } },
+        dismissButton = { FilledTonalButton({ deleting = null }) { Text(tr("Отмена", "Cancel")) } }) }
 }
 
 @Composable
@@ -737,7 +762,6 @@ private fun ConnectionCard(error: String?, continueAnswer: (() -> Unit)?) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -765,7 +789,6 @@ private fun ChangedFiles(files: List<String>, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             Icon(Icons.Filled.Description, null, Modifier.size(19.dp))
@@ -1018,7 +1041,6 @@ private fun Composer(
             .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
         shape = RoundedCornerShape(32.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 4.dp,
     ) {
         Column(Modifier.padding(horizontal = 7.dp, vertical = 6.dp)) {
@@ -1241,7 +1263,6 @@ private fun ResponseModes(brain: Brain, model: Model, enabled: Boolean) {
 private fun ModeChoice(label: String, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val background = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
     Surface(onClick = onClick, enabled = enabled, color = background,
-        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
         shape = RoundedCornerShape(12.dp), modifier = modifier.heightIn(min = 48.dp).alpha(if (enabled) 1f else 0.48f)) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text((if (selected) "✓ " else "") + label, style = MaterialTheme.typography.labelMedium,
