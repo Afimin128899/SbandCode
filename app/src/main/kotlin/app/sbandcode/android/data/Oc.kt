@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 /** What opencode's API returns, cut down to what the screens show. */
 
-class Model(
+data class Model(
     val id: String,
     val provider: String,
     val name: String,
@@ -35,12 +35,12 @@ class Model(
     }
 }
 
-class Method(val id: String?, val type: String, val label: String?)
+data class Method(val id: String?, val type: String, val label: String?)
 
-class Connection(val id: String, val label: String?, val active: Boolean)
+data class Connection(val id: String, val label: String?, val active: Boolean)
 
 /** A provider opencode can connect to, and how. */
-class Integration(val id: String, val name: String, val methods: List<Method>, val connections: List<Connection>) {
+data class Integration(val id: String, val name: String, val methods: List<Method>, val connections: List<Connection>) {
     val connected get() = connections.isNotEmpty()
     val key get() = methods.any { it.type == "key" }
     val oauth get() = methods.filter { it.type == "oauth" }
@@ -58,7 +58,7 @@ class Integration(val id: String, val name: String, val methods: List<Method>, v
     }
 }
 
-class Session(
+data class Session(
     val id: String,
     val title: String,
     val model: String?,

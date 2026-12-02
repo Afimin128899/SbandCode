@@ -179,6 +179,7 @@ private fun Root(brain: Brain) {
                             ChatScreen(brain, openDrawer = { scope.launch { drawer.open() } })
                         }
                         screen == "workspace" -> WorkspaceScreen(brain, back)
+                        screen == "planner" -> PlannerScreen(brain, back)
                         screen == "custom-api" -> CustomApiScreen(brain, back)
                         screen == "providers" -> ProvidersScreen(brain, back)
                         screen.startsWith("provider:") -> ProviderScreen(brain, screen.removePrefix("provider:"), back)

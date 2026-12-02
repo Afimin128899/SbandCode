@@ -145,7 +145,7 @@ private fun RefreshProviderModels(brain: Brain) {
     LaunchedEffect(brain.ready) {
         if (!brain.ready) return@LaunchedEffect
         while (true) {
-            refresh(false)
+            if (brain.foreground) refresh(false)
             delay(30_000)
         }
     }

@@ -60,12 +60,15 @@ fun WorkspaceScreen(brain: Brain, back: () -> Unit) {
             ) {
                 Text(tr("РАБОЧАЯ ОБЛАСТЬ", "WORKSPACE"), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text(tr("Всё для проекта", "Your project toolkit"), style = MaterialTheme.typography.headlineSmall)
+                Text(tr("Ваш проект", "Your project"), style = MaterialTheme.typography.headlineSmall)
                 Text(brain.folderLabel(brain.folder().absolutePath), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
 
-            WorkspaceLabel(tr("РАБОТА С КОДОМ", "CODE WORKFLOW"))
+            ToolLink(brain, "planner", Icons.Outlined.Description, tr("План проекта", "Project plan"),
+                tr("Придумать, дополнить и разбить на этапы", "Develop ideas, refine and create milestones"))
+            ExpandableSection(tr("Код и Git", "Code and Git")) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ToolLink(brain, "git", Icons.Outlined.AccountTree, "Git",
                 tr("История, ветки и отправка на GitHub", "History, branches and push to GitHub"))
             if (brain.open != null) ToolLink(brain, "changes", Icons.Outlined.Description,
@@ -74,8 +77,9 @@ fun WorkspaceScreen(brain: Brain, back: () -> Unit) {
             ToolLink(brain, "preview", Icons.Outlined.Language,
                 tr("Предпросмотр", "Preview"),
                 tr("Открыть сайт и консоль", "Open the site and console"))
+            }
+            }
 
-            WorkspaceLabel(tr("РАСШИРЕНИЯ", "EXTENSIONS"))
             ToolLink(brain, "tools", Icons.Outlined.Code,
                 tr("Скиллы и MCP", "Skills and MCP"),
                 tr("Добавить навыки и подключить инструменты", "Add skills and connect tools"))

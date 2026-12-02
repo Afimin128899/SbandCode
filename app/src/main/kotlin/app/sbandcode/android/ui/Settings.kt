@@ -121,15 +121,6 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding()
             .padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Spacer(Modifier.height(8.dp))
-            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(24.dp))
-                .padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(tr("SBANDCODE", "SBANDCODE"), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text(tr("Твоё рабочее пространство", "Your workspace"), style = MaterialTheme.typography.headlineSmall)
-                Text(tr("Модели, подключения и данные в одном месте", "Models, connections and data in one place"),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-
             SettingsLabel(tr("МОДЕЛИ И ПОДКЛЮЧЕНИЕ", "MODELS AND CONNECTIONS"))
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp))) {
                 SettingsLink(Icons.Outlined.Tune, tr("Свой API и модели", "Custom API and models"),

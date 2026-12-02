@@ -1044,12 +1044,6 @@ private fun Composer(
                         Text(tr("Добавить", "Add"), style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                if (LocalConfiguration.current.screenWidthDp >= 350 && editing == null && model != null) {
-                    ModeChip(
-                        active = brain.responseSpeed(model) != "normal" || brain.variantOf(model).isNotEmpty(),
-                        onClick = { extras = true },
-                    )
-                }
                 Spacer(Modifier.weight(1f))
                 if (running) IconButton(stop, Modifier.size(40.dp)) {
                     Icon(Icons.Outlined.Stop, tr("Остановить", "Stop"), Modifier.size(21.dp))

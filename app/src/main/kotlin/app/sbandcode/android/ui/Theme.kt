@@ -58,4 +58,4 @@ fun SbandTheme(content: @Composable () -> Unit) {
 }
 
 fun Modifier.graphitePanel(shape: RoundedCornerShape = RoundedCornerShape(18.dp)): Modifier = clip(shape)
-    .background(Color(0xFF1B1D22)).border(1.dp, Color(0xFF343842), shape)
+    .background(Color(0xFF17191E))
