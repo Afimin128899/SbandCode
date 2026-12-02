@@ -20,13 +20,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -112,7 +112,7 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                 Text(tr("Ваши диалоги", "Your conversations"), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(close) { Icon(Icons.Outlined.Close, tr("Закрыть историю", "Close history")) }
+            IconButton(close) { Icon(Icons.Filled.Close, tr("Закрыть историю", "Close history")) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
@@ -120,14 +120,14 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                 color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f)) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Add, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Icon(Icons.Filled.Add, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text(tr("Новый чат", "New chat"), Modifier.padding(start = 9.dp),
                         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
             Surface(onClick = { brain.screens.add("search"); close() },
                 color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(14.dp)) {
-                Icon(Icons.Outlined.Search, tr("Поиск по чатам", "Search chats"),
+                Icon(Icons.Filled.Search, tr("Поиск по чатам", "Search chats"),
                     Modifier.padding(12.dp).size(20.dp))
             }
         }
@@ -176,20 +176,20 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                                     Surface(color = MaterialTheme.colorScheme.primary, shape = CircleShape, modifier = Modifier.size(8.dp)) {}
                                 }
                                 IconButton({ menu = true }, Modifier.size(34.dp)) {
-                                    Icon(Icons.Outlined.MoreVert, tr("Действия с чатом", "Chat actions"), Modifier.size(18.dp),
+                                    Icon(Icons.Filled.MoreVert, tr("Действия с чатом", "Chat actions"), Modifier.size(18.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
                         DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem(text = { Text(tr("Переименовать", "Rename")) },
-                                leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                                leadingIcon = { Icon(Icons.Filled.Edit, null) },
                                 onClick = { menu = false; renaming = chat })
                             DropdownMenuItem(text = { Text(tr("Выгрузить в файл", "Export to a file")) },
-                                leadingIcon = { Icon(Icons.Outlined.FileDownload, null) },
+                                leadingIcon = { Icon(Icons.Filled.FileDownload, null) },
                                 onClick = { menu = false; exporting = chat; save.launch(fileName(chat)) })
                             DropdownMenuItem(text = { Text(tr("Удалить", "Delete")) },
-                                leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                                leadingIcon = { Icon(Icons.Filled.Delete, null) },
                                 onClick = { menu = false; deleting = chat })
                         }
                     }
@@ -202,7 +202,7 @@ fun Drawer(brain: Brain, close: () -> Unit) {
         }
         TextButton({ load.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
             modifier = Modifier.padding(start = 16.dp, bottom = 12.dp)) {
-            Icon(Icons.Outlined.FileDownload, null, Modifier.size(17.dp))
+            Icon(Icons.Filled.FileDownload, null, Modifier.size(17.dp))
             Text(tr("Импорт чата", "Import chat"), Modifier.padding(start = 8.dp))
         }
     }

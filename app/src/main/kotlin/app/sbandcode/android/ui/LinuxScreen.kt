@@ -19,9 +19,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -83,7 +83,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(22.dp)).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Outlined.Terminal, null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.Terminal, null, tint = MaterialTheme.colorScheme.primary)
                     Text(tr("Среда разработки", "Development environment"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 }
                 Text(tr("Команды агента и ваша консоль в отдельной среде. Можно ставить Python, Node, Git и другие пакеты.",
@@ -114,7 +114,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                         progress = null
                     }
                 }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.Download, null, Modifier.size(18.dp))
+                    Icon(Icons.Filled.Download, null, Modifier.size(18.dp))
                     Text(tr("Установить Linux", "Install Linux"), Modifier.padding(start = 8.dp))
                 }
             } else {
@@ -148,7 +148,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                     keyboardActions = KeyboardActions(onSend = { run(command); command = "" }),
                     trailingIcon = {
                         if (running) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else IconButton({ run(command); command = "" }) { Icon(Icons.AutoMirrored.Outlined.Send, null) }
+                        else IconButton({ run(command); command = "" }) { Icon(Icons.AutoMirrored.Filled.Send, null) }
                     },
                     modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

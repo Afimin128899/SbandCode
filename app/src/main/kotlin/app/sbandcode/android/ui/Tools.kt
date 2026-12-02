@@ -21,11 +21,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -128,7 +128,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
 
     Page(tr("Скиллы и MCP", "Skills and MCP"), back, actions = {
         if (busy) CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
-        else IconButton({ round++ }) { Icon(Icons.Outlined.Refresh, tr("Обновить", "Refresh")) }
+        else IconButton({ round++ }) { Icon(Icons.Filled.Refresh, tr("Обновить", "Refresh")) }
     }) { mod ->
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -160,7 +160,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                 }
                 OutlinedButton({ brain.dismissSkillStatus(); pick.launch(arrayOf("*/*")) },
                     enabled = !busy && !brain.installingSkill, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.FileUpload, null, Modifier.size(18.dp))
+                    Icon(Icons.Filled.FileUpload, null, Modifier.size(18.dp))
                     Text(tr("Выбрать файл или ZIP", "Choose file or ZIP"), Modifier.padding(start = 8.dp))
                 }
                 (installError ?: installResult ?: brain.skillStatus)?.let {
@@ -193,7 +193,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                                 Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
                                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                                     contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Outlined.Code, null, tint = MaterialTheme.colorScheme.primary,
+                                    Icon(Icons.Filled.Code, null, tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp))
                                 }
                                 Column(Modifier.weight(1f)) {
@@ -203,7 +203,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                                 }
                                 val path = skill.str("path").orEmpty()
                                 if (brain.removable(path)) IconButton({ work { brain.removeSkill(path) } }, enabled = !busy && !brain.installingSkill) {
-                                    Icon(Icons.Outlined.Delete, tr("Удалить", "Delete"))
+                                    Icon(Icons.Filled.Delete, tr("Удалить", "Delete"))
                                 }
                             }
                         }
@@ -233,11 +233,11 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                             Text(tr("Войти", "Sign in"))
                         }
                     }
-                    IconButton({ work { brain.removeMcp(name) } }) { Icon(Icons.Outlined.Delete, tr("Удалить", "Delete")) }
+                    IconButton({ work { brain.removeMcp(name) } }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete")) }
                 }
                 OutlinedButton({ adding = true }, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                    Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
                     Text(tr("Добавить MCP-сервер", "Add an MCP server"), Modifier.padding(start = 8.dp))
                 }
                 Spacer(Modifier.height(8.dp))

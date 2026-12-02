@@ -39,9 +39,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.platform.LocalDensity
@@ -219,9 +219,9 @@ private fun Root(brain: Brain) {
 @Composable
 private fun BottomTabs(top: String?, historyVisible: Boolean, navigate: (String?) -> Unit) {
     val destinations = listOf(
-        Triple(null, tr("Чат", "Chat"), Icons.Outlined.ChatBubbleOutline),
-        Triple("workspace", tr("Инструменты", "Tools"), Icons.Outlined.Build),
-        Triple("settings", tr("Настройки", "Settings"), Icons.Outlined.Settings),
+        Triple(null, tr("Чат", "Chat"), Icons.Filled.ChatBubble),
+        Triple("workspace", tr("Инструменты", "Tools"), Icons.Filled.Build),
+        Triple("settings", tr("Настройки", "Settings"), Icons.Filled.Settings),
     )
     Surface(
         modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)

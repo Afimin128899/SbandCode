@@ -20,13 +20,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AccountTree
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,31 +65,31 @@ fun WorkspaceScreen(brain: Brain, back: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
 
-            ToolLink(brain, "planner", Icons.Outlined.Description, tr("План проекта", "Project plan"),
+            ToolLink(brain, "planner", Icons.Filled.Description, tr("План проекта", "Project plan"),
                 tr("Придумать, дополнить и разбить на этапы", "Develop ideas, refine and create milestones"))
             ExpandableSection(tr("Код и Git", "Code and Git")) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ToolLink(brain, "git", Icons.Outlined.AccountTree, "Git",
+            ToolLink(brain, "git", Icons.Filled.AccountTree, "Git",
                 tr("История, ветки и отправка на GitHub", "History, branches and push to GitHub"))
-            if (brain.open != null) ToolLink(brain, "changes", Icons.Outlined.Description,
+            if (brain.open != null) ToolLink(brain, "changes", Icons.Filled.Description,
                 tr("Изменения в чате", "Chat changes"),
                 tr("Просмотреть файлы и сравнить правки", "Review files and compare edits"))
-            ToolLink(brain, "preview", Icons.Outlined.Language,
+            ToolLink(brain, "preview", Icons.Filled.Language,
                 tr("Предпросмотр", "Preview"),
                 tr("Открыть сайт и консоль", "Open the site and console"))
             }
             }
 
-            ToolLink(brain, "tools", Icons.Outlined.Code,
+            ToolLink(brain, "tools", Icons.Filled.Code,
                 tr("Скиллы и MCP", "Skills and MCP"),
                 tr("Добавить навыки и подключить инструменты", "Add skills and connect tools"))
             ExpandableSection(tr("Дополнительно", "More tools")) {
                 Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToolLink(brain, "profiles", Icons.Outlined.FolderOpen,
+                    ToolLink(brain, "profiles", Icons.Filled.FolderOpen,
                         tr("Профили проектов", "Project profiles"),
                         tr("Папки, модели и разрешения", "Folders, models and permissions"))
-                    ToolLink(brain, "linux", Icons.Outlined.Terminal, "Linux",
+                    ToolLink(brain, "linux", Icons.Filled.Terminal, "Linux",
                         if (brain.linux.installed) tr("Открыть терминал Alpine", "Open the Alpine terminal")
                         else tr("Установить среду Alpine", "Install the Alpine environment"))
                 }
@@ -128,7 +128,7 @@ private fun ToolLink(brain: Brain, route: String, icon: ImageVector, title: Stri
             Text(detail, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
     }
 }

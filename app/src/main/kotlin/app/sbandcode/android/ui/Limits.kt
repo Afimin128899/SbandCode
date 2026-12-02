@@ -13,7 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -109,7 +109,7 @@ fun LimitsScreen(brain: Brain, back: () -> Unit) {
 
     Page(tr("Лимиты", "Limits"), back, actions = {
         if (loading) CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
-        else IconButton({ round++ }) { Icon(Icons.Outlined.Refresh, tr("Обновить", "Refresh")) }
+        else IconButton({ round++ }) { Icon(Icons.Filled.Refresh, tr("Обновить", "Refresh")) }
     }) { mod ->
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             if (!hasOpencode) Text(

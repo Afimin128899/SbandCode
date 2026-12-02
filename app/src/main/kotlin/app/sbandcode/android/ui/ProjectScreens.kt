@@ -41,8 +41,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,7 +98,7 @@ fun ChatSearchScreen(brain: Brain, back: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                 placeholder = { Text(tr("Сообщение, файл или тема…", "Message, file or topic…")) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null) })
+                leadingIcon = { Icon(Icons.Filled.Search, null) })
             Choice(tr("Проект", "Project"), projects.map { it to brain.folderLabel(it) }, filter) { filter = it }
             Button({ submitted = query.trim() to filter }, enabled = query.isNotBlank() && brain.ready,
                 modifier = Modifier.fillMaxWidth()) {
@@ -203,7 +203,7 @@ private fun Choice(label: String, choices: List<Pair<String, String>>, selected:
                 Text(choices.firstOrNull { it.first == selected }?.second ?: selected ?: default,
                     style = MaterialTheme.typography.bodyMedium)
             }
-            Icon(Icons.Outlined.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Filled.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         DropdownMenu(expanded, { expanded = false }) {
             DropdownMenuItem(text = { Text(default) }, onClick = { onSelect(null); expanded = false })

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +47,7 @@ fun FolderChip(brain: Brain) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp),
         modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = session == null) { dialog = true }) {
         Row(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Folder, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Filled.Folder, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
             Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 8.dp).widthIn(max = 150.dp))
         }
@@ -70,7 +70,7 @@ fun FolderDialog(brain: Brain, close: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = close,
-        icon = { Icon(Icons.Outlined.Folder, null) },
+        icon = { Icon(Icons.Filled.Folder, null) },
         title = { Text(tr("Где работает агент", "Where the agent works")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

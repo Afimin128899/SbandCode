@@ -21,18 +21,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.Login
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Login
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,7 +86,7 @@ fun Page(title: String, back: () -> Unit, actions: @Composable () -> Unit = {}, 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-            navigationIcon = { IconButton(back) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, tr("Назад", "Back")) } },
+            navigationIcon = { IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Назад", "Back")) } },
             actions = { actions() },
             colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
         )
@@ -155,7 +155,7 @@ private fun RefreshProviderModels(brain: Brain) {
         scope.launch {
             try { refresh(true) } finally { refreshing = false }
         }
-    }, enabled = brain.ready) { Icon(Icons.Outlined.Refresh, tr("Обновить список моделей", "Refresh model list")) }
+    }, enabled = brain.ready) { Icon(Icons.Filled.Refresh, tr("Обновить список моделей", "Refresh model list")) }
 }
 
 @Composable
@@ -163,7 +163,7 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
     var query by remember { mutableStateOf("") }
     Page(tr("Провайдеры", "Providers"), back, actions = {
         RefreshProviderModels(brain)
-        IconButton({ brain.screens.add("config") }) { Icon(Icons.Outlined.Settings, "opencode.json") }
+        IconButton({ brain.screens.add("config") }) { Icon(Icons.Filled.Settings, "opencode.json") }
     }) { mod ->
         LazyColumn(mod.navigationBarsPadding().imePadding(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
@@ -178,7 +178,7 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                                 shape = RoundedCornerShape(14.dp)) {
-                                Icon(Icons.Outlined.Hub, null, Modifier.padding(11.dp).size(22.dp),
+                                Icon(Icons.Filled.Hub, null, Modifier.padding(11.dp).size(22.dp),
                                     tint = MaterialTheme.colorScheme.primary)
                             }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -188,7 +188,7 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.77f))
                             }
-                            Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -208,9 +208,9 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
                                 Logo(27)
                                 Text(when (id) { ZEN -> "OpenCode Zen"; else -> p.name }, style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 12.dp).weight(1f))
-                                if (p.connected) Icon(Icons.Outlined.CheckCircle, tr("Подключён", "Connected"),
+                                if (p.connected) Icon(Icons.Filled.CheckCircle, tr("Подключён", "Connected"),
                                     Modifier.size(19.dp), tint = MaterialTheme.colorScheme.primary)
-                                else Icon(Icons.Outlined.ChevronRight, null, Modifier.size(21.dp),
+                                else Icon(Icons.Filled.ChevronRight, null, Modifier.size(21.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(blurb(id).orEmpty(), style = MaterialTheme.typography.bodyMedium,
@@ -238,7 +238,7 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Icon(Icons.Outlined.ChevronRight, null,
+                        Icon(Icons.Filled.ChevronRight, null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -253,7 +253,7 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
             item { Section(tr("Все провайдеры", "Every provider")) }
             item {
                 OutlinedTextField(query, { query = it }, singleLine = true, shape = RoundedCornerShape(18.dp),
-                    placeholder = { Text(tr("Поиск", "Search")) }, leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    placeholder = { Text(tr("Поиск", "Search")) }, leadingIcon = { Icon(Icons.Filled.Search, null) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp))
             }
             val q = query.trim().lowercase()
@@ -263,7 +263,7 @@ fun ProvidersScreen(brain: Brain, back: () -> Unit) {
             item {
                 TextButton({ brain.screens.add("config") }, Modifier.padding(start = 14.dp, top = 8.dp)) {
                     Text(tr("Расширенные настройки opencode.json", "Advanced opencode.json settings"))
-                    Icon(Icons.Outlined.ChevronRight, null, Modifier.padding(start = 4.dp).size(18.dp))
+                    Icon(Icons.Filled.ChevronRight, null, Modifier.padding(start = 4.dp).size(18.dp))
                 }
             }
         }
@@ -290,7 +290,7 @@ private fun Line(brain: Brain, p: Integration) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 12.dp))
         }
-        Icon(if (p.connected) Icons.Outlined.CheckCircle else Icons.Outlined.ChevronRight, null,
+        Icon(if (p.connected) Icons.Filled.CheckCircle else Icons.Filled.ChevronRight, null,
             Modifier.size(19.dp),
             tint = if (p.connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -308,8 +308,8 @@ fun KeyField(value: String, onValue: (String) -> Unit, label: String) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         trailingIcon = {
             Row {
-                IconButton({ clipboard.getText()?.text?.trim()?.let(onValue) }) { Icon(Icons.Outlined.ContentPaste, tr("Вставить", "Paste")) }
-                IconButton({ shown = !shown }) { Icon(if (shown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, null) }
+                IconButton({ clipboard.getText()?.text?.trim()?.let(onValue) }) { Icon(Icons.Filled.ContentPaste, tr("Вставить", "Paste")) }
+                IconButton({ shown = !shown }) { Icon(if (shown) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, null) }
             }
         },
         modifier = Modifier.fillMaxWidth(),
@@ -360,7 +360,7 @@ fun ProviderScreen(brain: Brain, id: String, back: () -> Unit) {
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
                     Text(tr("Подключён", "Connected"), style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.padding(start = 10.dp).weight(1f))
                     TextButton({ run { brain.disconnect(id) } }, enabled = !working) { Text(tr("Отключить", "Disconnect")) }
@@ -378,7 +378,7 @@ fun ProviderScreen(brain: Brain, id: String, back: () -> Unit) {
                             code = ""
                         }
                     }, enabled = !working && attempt == null, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.Login, null, Modifier.size(18.dp))
+                        Icon(Icons.Filled.Login, null, Modifier.size(18.dp))
                         Text(m.label ?: tr("Войти", "Sign in"), Modifier.padding(start = 8.dp))
                     }
                     if (p.key) {
@@ -390,7 +390,7 @@ fun ProviderScreen(brain: Brain, id: String, back: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically) {
                             keyPage(id)?.let { link ->
                                 TextButton({ uri.openUri(link) }) {
-                                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
+                                    Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
                                     Text(tr("Получить ключ", "Get a key"), Modifier.padding(start = 6.dp))
                                 }
                             }
@@ -482,7 +482,7 @@ fun ConfigScreen(brain: Brain, back: () -> Unit) {
                 modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton({ clipboard.getText()?.text?.let { text = it; result = null } }) {
-                    Icon(Icons.Outlined.ContentPaste, null, Modifier.size(18.dp))
+                    Icon(Icons.Filled.ContentPaste, null, Modifier.size(18.dp))
                     Text(tr("Вставить", "Paste"), Modifier.padding(start = 6.dp))
                 }
                 Button({

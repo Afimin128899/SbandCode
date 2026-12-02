@@ -31,13 +31,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -123,12 +123,12 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             SettingsLabel(tr("МОДЕЛИ И ПОДКЛЮЧЕНИЕ", "MODELS AND CONNECTIONS"))
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp))) {
-                SettingsLink(Icons.Outlined.Tune, tr("Свой API и модели", "Custom API and models"),
+                SettingsLink(Icons.Filled.Tune, tr("Свой API и модели", "Custom API and models"),
                     tr("Адрес сервера, ключ и список моделей", "Server URL, key and model list")) {
                     brain.screens.add("custom-api")
                 }
                 SettingsDivider()
-                SettingsLink(Icons.Outlined.Cloud, tr("Провайдеры", "Providers"),
+                SettingsLink(Icons.Filled.Cloud, tr("Провайдеры", "Providers"),
                     tr("Подключённые сервисы и ключи API", "Connected services and API keys")) {
                     brain.screens.add("providers")
                 }
@@ -136,7 +136,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
 
             SettingsLabel(tr("АККАУНТЫ", "ACCOUNTS"))
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp))) {
-                SettingsLink(Icons.Outlined.AccountCircle, "GitHub",
+                SettingsLink(Icons.Filled.AccountCircle, "GitHub",
                     tr("Войти один раз и отправлять ветки", "Sign in once to push branches")) {
                     brain.screens.add("github")
                 }
@@ -145,10 +145,10 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             SettingsLabel(tr("ПРИЛОЖЕНИЕ", "APP"))
             var folders by remember { mutableStateOf(false) }
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp))) {
-                SettingsLink(Icons.Outlined.FolderOpen, tr("Папка новых чатов", "New chat folder"),
+                SettingsLink(Icons.Filled.FolderOpen, tr("Папка новых чатов", "New chat folder"),
                     brain.folderLabel(brain.folder().absolutePath)) { folders = true }
                 SettingsDivider()
-                SettingsLink(Icons.Outlined.NotificationsNone, tr("Уведомления", "Notifications"),
+                SettingsLink(Icons.Filled.Notifications, tr("Уведомления", "Notifications"),
                     tr("Готовые ответы и разрешения", "Completed answers and permissions")) {
                     if (Build.VERSION.SDK_INT >= 33 &&
                         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -258,7 +258,7 @@ private fun SettingsLink(icon: ImageVector, title: String, detail: String, onCli
             Text(detail, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
 }
@@ -272,7 +272,7 @@ internal fun ExpandableSection(title: String, content: @Composable () -> Unit) {
         ListItem(
             headlineContent = { Text(title, style = MaterialTheme.typography.titleSmall) },
             trailingContent = {
-                Icon(Icons.Outlined.ExpandMore, if (expanded) tr("Свернуть", "Collapse") else tr("Развернуть", "Expand"),
+                Icon(Icons.Filled.ExpandMore, if (expanded) tr("Свернуть", "Collapse") else tr("Развернуть", "Expand"),
                     Modifier.graphicsLayer { rotationZ = rotation.value })
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),

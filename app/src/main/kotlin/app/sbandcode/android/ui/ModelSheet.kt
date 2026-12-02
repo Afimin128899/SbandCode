@@ -13,13 +13,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,7 +74,7 @@ fun ModelSheet(brain: Brain, close: () -> Unit) {
             OutlinedTextField(
                 query, { query = it },
                 placeholder = { Text(tr("Поиск моделей", "Search models")) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                leadingIcon = { Icon(Icons.Filled.Search, null) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -110,7 +110,7 @@ fun ModelSheet(brain: Brain, close: () -> Unit) {
             }
             TextButton({ close(); brain.screens.add("providers") },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Icon(Icons.Outlined.Hub, null, Modifier.size(18.dp))
+                Icon(Icons.Filled.Hub, null, Modifier.size(18.dp))
                 Text(tr("Управление провайдерами", "Manage providers"), Modifier.padding(start = 8.dp))
             }
         }
@@ -139,7 +139,7 @@ private fun ModelRow(brain: Brain, m: Model, current: Model?, close: () -> Unit)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(m.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f, fill = false))
-                if (chosen) Icon(Icons.Outlined.Check, null, Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                if (chosen) Icon(Icons.Filled.Check, null, Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.primary)
             }
             val bits = listOfNotNull(
                 contextLabel(m.context),
@@ -148,9 +148,9 @@ private fun ModelRow(brain: Brain, m: Model, current: Model?, close: () -> Unit)
                 } else null,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (m.variants.isNotEmpty()) Icon(Icons.Outlined.Psychology, null, Modifier.size(14.dp).padding(end = 2.dp),
+                if (m.variants.isNotEmpty()) Icon(Icons.Filled.Psychology, null, Modifier.size(14.dp).padding(end = 2.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (m.images) Icon(Icons.Outlined.Image, null, Modifier.size(14.dp).padding(end = 2.dp),
+                if (m.images) Icon(Icons.Filled.Image, null, Modifier.size(14.dp).padding(end = 2.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(bits.joinToString(" · ").ifEmpty { m.id }, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
@@ -158,7 +158,7 @@ private fun ModelRow(brain: Brain, m: Model, current: Model?, close: () -> Unit)
         }
         val fav = m.ref in brain.prefs.favourites
         IconButton({ brain.favourite(m) }) {
-            Icon(if (fav) Icons.Outlined.Star else Icons.Outlined.StarOutline, tr("В избранное", "Favourite"),
+            Icon(if (fav) Icons.Filled.Star else Icons.Filled.StarOutline, tr("В избранное", "Favourite"),
                 tint = if (fav) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
         }
     }

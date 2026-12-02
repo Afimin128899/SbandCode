@@ -15,10 +15,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -137,7 +137,7 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
                         visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
                             IconButton({ keyVisible = !keyVisible }) {
-                                Icon(if (keyVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                Icon(if (keyVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                                     tr("Показать ключ", "Show key"))
                             }
                         },
@@ -170,7 +170,7 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
                             }
                         }
                     }, enabled = edit && profile.address.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.Refresh, null)
+                        Icon(Icons.Filled.Refresh, null)
                         Text(tr("Проверить и загрузить модели", "Check and load models"),
                             Modifier.padding(start = 8.dp))
                     }
@@ -206,7 +206,7 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
                 }
             }, enabled = edit && brain.ready && profile.address.isNotBlank() && ids.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Outlined.CheckCircle, null)
+                Icon(Icons.Filled.CheckCircle, null)
                 Text(tr("Сохранить", "Save"), Modifier.padding(start = 8.dp))
             }
             message?.let {

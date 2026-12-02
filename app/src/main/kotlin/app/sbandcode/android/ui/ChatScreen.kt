@@ -16,10 +16,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,25 +53,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.AddPhotoAlternate
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.TopAppBar
@@ -194,7 +194,7 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             navigationIcon = {
-                IconButton(openDrawer) { Icon(Icons.Outlined.Menu, tr("История чатов", "Chat history")) }
+                IconButton(openDrawer) { Icon(Icons.Filled.Menu, tr("История чатов", "Chat history")) }
             },
             title = {
                 Row(
@@ -210,13 +210,13 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (brain.ready) Icon(Icons.Outlined.KeyboardArrowDown, tr("Выбрать модель", "Choose model"),
+                    if (brain.ready) Icon(Icons.Filled.KeyboardArrowDown, tr("Выбрать модель", "Choose model"),
                         Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             actions = {
                 IconButton({ brain.openSession(null) }, enabled = id != null) {
-                    Icon(Icons.Outlined.Add, tr("Новый чат", "New chat"))
+                    Icon(Icons.Filled.Add, tr("Новый чат", "New chat"))
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -231,7 +231,7 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
             ) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Outlined.Folder, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.Folder, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
                     Text(session.title.ifBlank { tr("Новый чат", "New chat") }, Modifier.weight(1f), maxLines = 1,
                         overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                     Text(brain.folderLabel(session.directory), Modifier.widthIn(max = 106.dp), maxLines = 1,
@@ -318,12 +318,12 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                 Row(Modifier.padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     val paused = brain.canRetryFollowUps(id)
                     TextButton({ showQueue = true }, Modifier.weight(1f)) {
-                        Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, null, Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.FormatListBulleted, null, Modifier.size(16.dp))
                         Text(if (paused) tr("На паузе · $queued", "Paused · $queued") else tr("В очереди · $queued", "Queued · $queued"),
                             Modifier.padding(start = 6.dp))
                     }
                     if (paused) TextButton({ brain.retryFollowUps(id) }) { Text(tr("Отправить", "Send")) }
-                    IconButton({ brain.clearFollowUps(id) }) { Icon(Icons.Outlined.Close, tr("Очистить очередь", "Clear queue")) }
+                    IconButton({ brain.clearFollowUps(id) }) { Icon(Icons.Filled.Close, tr("Очистить очередь", "Clear queue")) }
                 }
             }
         }
@@ -409,7 +409,7 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                         IconButton({
                             templates = templates.filterIndexed { i, _ -> i != index }
                             brain.saveTemplates(directory, templates)
-                        }) { Icon(Icons.Outlined.Close, tr("Удалить шаблон", "Remove template")) }
+                        }) { Icon(Icons.Filled.Close, tr("Удалить шаблон", "Remove template")) }
                     }
                 }
                 OutlinedTextField(template, { template = it }, label = { Text(tr("Новый шаблон", "New template")) })
@@ -560,7 +560,7 @@ private fun Welcome(brain: Brain, onSuggestion: (String) -> Unit) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(tr("Подключить модель", "Connect a model"), Modifier.weight(1f),
                             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Icon(Icons.Outlined.Add, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Icon(Icons.Filled.Add, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
             } else {
@@ -584,7 +584,7 @@ private fun Welcome(brain: Brain, onSuggestion: (String) -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
                             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            Icon(Icons.Outlined.Add, null, Modifier.size(18.dp),
+                            Icon(Icons.Filled.Add, null, Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -649,11 +649,11 @@ private fun UserBubble(m: Message, onEdit: () -> Unit, onFork: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp))
             }
             DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem(text = { Text(tr("Копировать", "Copy")) }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
+                DropdownMenuItem(text = { Text(tr("Копировать", "Copy")) }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
                     onClick = { clipboard.setText(AnnotatedString(m.text)); menu = false })
                 DropdownMenuItem(text = { Text(tr("Ветка отсюда", "Fork from here")) },
                     onClick = { menu = false; onFork() })
-                DropdownMenuItem(text = { Text(tr("Изменить", "Edit")) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                DropdownMenuItem(text = { Text(tr("Изменить", "Edit")) }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
                     onClick = { menu = false; onEdit() })
             }
         }
@@ -719,7 +719,7 @@ private fun ConnectionCard(error: String?, continueAnswer: (() -> Unit)?) {
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Icon(Icons.Outlined.WifiOff, null, Modifier.size(19.dp))
+                Icon(Icons.Filled.WifiOff, null, Modifier.size(19.dp))
                 Text(tr("Ответ прервался", "Response interrupted"), style = MaterialTheme.typography.titleMedium)
             }
             Text(tr("Соединение с провайдером оборвалось. Можно продолжить в этом чате.",
@@ -746,7 +746,7 @@ private fun ChangedFiles(files: List<String>, onClick: () -> Unit) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            Icon(Icons.Outlined.Description, null, Modifier.size(19.dp))
+            Icon(Icons.Filled.Description, null, Modifier.size(19.dp))
             Column(Modifier.weight(1f)) {
                 Text(tr("Изменено файлов: ${files.size}", "Files changed: ${files.size}"), style = MaterialTheme.typography.titleSmall)
                 Text(files.take(3).joinToString(" · ") { it.substringAfterLast('/') },
@@ -763,7 +763,7 @@ private fun ErrorCard(e: String) {
     Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+                Icon(Icons.Filled.Error, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
                 Text(tr("Не удалось выполнить запрос", "Request failed"), style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(start = 10.dp))
             }
@@ -824,8 +824,8 @@ private fun WorkStage(
                     Box(contentAlignment = Alignment.Center) {
                         when {
                             running -> CircularProgressIndicator(Modifier.size(12.dp), color = accent, strokeWidth = 2.dp)
-                            error -> Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onError)
-                            else -> Icon(Icons.Outlined.TaskAlt, null, Modifier.size(14.dp),
+                            error -> Icon(Icons.Filled.Error, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onError)
+                            else -> Icon(Icons.Filled.TaskAlt, null, Modifier.size(14.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -855,13 +855,13 @@ private fun ToolCard(t: Part.Tool) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 when (t.status) {
-                    "completed" -> Icon(Icons.Outlined.TaskAlt, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                    "error" -> Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
+                    "completed" -> Icon(Icons.Filled.TaskAlt, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    "error" -> Icon(Icons.Filled.Error, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
                     else -> CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                 }
                 Text(summary(t), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).weight(1f))
-                Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(16.dp),
+                Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             AnimatedVisibility(open) {
@@ -901,7 +901,7 @@ private fun ToolRun(tools: List<Part.Tool>) {
                 Text(summary(tools.last()), Modifier.weight(1f), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null,
+                Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null,
                     Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             AnimatedVisibility(expanded) {
@@ -953,10 +953,10 @@ private fun Answer(m: Message, live: Boolean, last: Boolean, hideError: Boolean,
             val small = Modifier.size(36.dp)
             val tint = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
             if (text.isNotEmpty()) IconButton({ clipboard.setText(AnnotatedString(text)) }, small, colors = tint) {
-                Icon(Icons.Outlined.ContentCopy, tr("Копировать", "Copy"), Modifier.size(18.dp))
+                Icon(Icons.Filled.ContentCopy, tr("Копировать", "Copy"), Modifier.size(18.dp))
             }
             if (last) IconButton(again, small, colors = tint) {
-                Icon(Icons.Outlined.Refresh, tr("Ответить заново", "Answer again"), Modifier.size(19.dp))
+                Icon(Icons.Filled.Refresh, tr("Ответить заново", "Answer again"), Modifier.size(19.dp))
             }
             val info = listOfNotNull(m.model, if (m.tokensOut > 0) "${tokens(m.tokensIn)} → ${tokens(m.tokensOut)}" else null)
                 .joinToString(" · ")
@@ -1002,10 +1002,10 @@ private fun Composer(
         Column(Modifier.padding(horizontal = 7.dp, vertical = 6.dp)) {
             editing?.let {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp)) {
-                    Icon(Icons.Outlined.Edit, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.Edit, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                     Text(tr("Изменение сообщения", "Editing a message"), style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 6.dp).weight(1f))
-                    IconButton(cancelEdit, Modifier.size(32.dp)) { Icon(Icons.Outlined.Close, tr("Отмена", "Cancel"), Modifier.size(18.dp)) }
+                    IconButton(cancelEdit, Modifier.size(32.dp)) { Icon(Icons.Filled.Close, tr("Отмена", "Cancel"), Modifier.size(18.dp)) }
                 }
             }
             if (editing == null && pictures.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(8.dp),
@@ -1014,7 +1014,7 @@ private fun Composer(
                     Attachment(p, 64)
                     Surface(color = Color.Black.copy(alpha = 0.55f), shape = CircleShape,
                         modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).size(20.dp).clip(CircleShape).clickable { pictures.remove(p) }) {
-                        Icon(Icons.Outlined.Close, null, tint = Color.White, modifier = Modifier.padding(3.dp))
+                        Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.padding(3.dp))
                     }
                 }
             }
@@ -1040,17 +1040,17 @@ private fun Composer(
                     shape = RoundedCornerShape(13.dp)) {
                     Row(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Outlined.Add, null, Modifier.size(19.dp))
+                        Icon(Icons.Filled.Add, null, Modifier.size(19.dp))
                         Text(tr("Добавить", "Add"), style = MaterialTheme.typography.labelMedium)
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 if (running) IconButton(stop, Modifier.size(40.dp)) {
-                    Icon(Icons.Outlined.Stop, tr("Остановить", "Stop"), Modifier.size(21.dp))
+                    Icon(Icons.Filled.Stop, tr("Остановить", "Stop"), Modifier.size(21.dp))
                 }
                 FilledIconButton(send, modifier = Modifier.size(42.dp), enabled = canSend && (!running || editing == null)) {
                     Icon(
-                        Icons.AutoMirrored.Outlined.Send,
+                        Icons.AutoMirrored.Filled.Send,
                         if (running) tr("Добавить в очередь", "Queue follow-up") else tr("Отправить", "Send"),
                         Modifier.size(19.dp),
                     )
@@ -1075,21 +1075,21 @@ private fun Composer(
                     Text(tr("Файлы, проект и режим ответа", "Files, project and response mode"),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton({ extras = false }) { Icon(Icons.Outlined.Close, tr("Закрыть", "Close")) }
+                IconButton({ extras = false }) { Icon(Icons.Filled.Close, tr("Закрыть", "Close")) }
             }
             if (editing == null) {
                 val actions = listOfNotNull(
-                    SheetAction(Icons.Outlined.AttachFile, tr("Файлы", "Files")) {
+                    SheetAction(Icons.Filled.AttachFile, tr("Файлы", "Files")) {
                         extras = false; files.launch(arrayOf("*/*"))
                     },
-                    if (model?.images == true) SheetAction(Icons.Outlined.AddPhotoAlternate, tr("Фото", "Photos")) {
+                    if (model?.images == true) SheetAction(Icons.Filled.AddPhotoAlternate, tr("Фото", "Photos")) {
                         extras = false; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     } else null,
-                    SheetAction(Icons.Outlined.Description, tr("Шаблоны", "Templates")) {
+                    SheetAction(Icons.Filled.Description, tr("Шаблоны", "Templates")) {
                         extras = false; openTemplates()
                     },
                     plan?.let { prepare ->
-                        SheetAction(Icons.AutoMirrored.Outlined.FormatListBulleted, tr("Сначала план", "Plan first")) {
+                        SheetAction(Icons.AutoMirrored.Filled.FormatListBulleted, tr("Сначала план", "Plan first")) {
                             extras = false; prepare()
                         }
                     },
@@ -1114,14 +1114,14 @@ private fun Composer(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().alpha(if (running) 0.48f else 1f)) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Build, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Filled.Build, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.weight(1f).padding(start = 11.dp)) {
                             Text(tr("Локальная модель", "Local model"), style = MaterialTheme.typography.labelLarge)
                             Text(if (brain.prefs.localTools) tr("Агент с инструментами", "Agent with tools")
                                 else tr("Только чат", "Chat only"), style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Icon(Icons.Outlined.Check, null, Modifier.size(18.dp),
+                        Icon(Icons.Filled.Check, null, Modifier.size(18.dp),
                             tint = if (brain.prefs.localTools) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -1150,7 +1150,7 @@ private fun ModeChip(active: Boolean, onClick: () -> Unit) {
     Surface(onClick = onClick, color = if (active) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(13.dp)) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Psychology, null, Modifier.size(17.dp),
+            Icon(Icons.Filled.Psychology, null, Modifier.size(17.dp),
                 tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             Text(tr("Режим", "Mode"), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
         }
@@ -1181,7 +1181,7 @@ private fun ResponseModes(brain: Brain, model: Model, enabled: Boolean) {
         modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Bolt, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Filled.Bolt, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(tr("Скорость ответа", "Response speed"), Modifier.padding(start = 9.dp),
                     style = MaterialTheme.typography.titleSmall)
             }
@@ -1196,7 +1196,7 @@ private fun ResponseModes(brain: Brain, model: Model, enabled: Boolean) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Psychology, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Filled.Psychology, null, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(tr("Глубина анализа", "Reasoning depth"), Modifier.padding(start = 9.dp),
                     style = MaterialTheme.typography.titleSmall)
             }
@@ -1253,7 +1253,7 @@ private fun Asks(brain: Brain) {
         val command = ask.command ?: input?.str("command")
         AlertDialog(
             onDismissRequest = {},
-            icon = { Icon(Icons.Outlined.Build, null) },
+            icon = { Icon(Icons.Filled.Build, null) },
             title = { Text(tr("Разрешить: ${ask.action}?", "Allow ${ask.action}?")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {

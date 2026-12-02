@@ -13,8 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
@@ -75,7 +75,7 @@ fun GitHubScreen(brain: Brain, back: () -> Unit) {
         Column(modifier.navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (login == null) Icons.Outlined.Link else Icons.Outlined.CheckCircle, null,
+                Icon(if (login == null) Icons.Filled.Link else Icons.Filled.CheckCircle, null,
                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
                 Column(Modifier.padding(start = 14.dp)) {
                     Text(if (login == null) tr("Подключение", "Connection") else tr("Аккаунт подключён", "Account connected"),
@@ -109,7 +109,7 @@ fun GitHubScreen(brain: Brain, back: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("@$account", style = MaterialTheme.typography.headlineSmall)
                         Spacer(Modifier.weight(1f))
-                        Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
                     }
                     Text(tr("Отправляйте ветки в разделе Инструменты → Git.",
                         "Push branches in Tools → Git."), color = MaterialTheme.colorScheme.onSurfaceVariant)
