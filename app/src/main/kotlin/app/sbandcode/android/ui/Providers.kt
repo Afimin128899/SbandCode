@@ -88,7 +88,7 @@ fun Page(title: String, back: () -> Unit, actions: @Composable () -> Unit = {}, 
             title = { Text(title, style = MaterialTheme.typography.titleMedium) },
             navigationIcon = {
                 Surface(onClick = back, shape = androidx.compose.foundation.shape.CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.padding(start = 12.dp).size(46.dp)) {
+                    color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.padding(start = 12.dp).size(48.dp)) {
                     androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Назад", "Back"))
                     }

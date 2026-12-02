@@ -187,7 +187,7 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                                 if (brain.busy[chat.id] == true) {
                                     Surface(color = MaterialTheme.colorScheme.primary, shape = CircleShape, modifier = Modifier.size(8.dp)) {}
                                 }
-                                IconButton({ menu = true }, Modifier.size(34.dp)) {
+                                IconButton({ menu = true }, Modifier.size(48.dp)) {
                                     Icon(Icons.Filled.MoreVert, tr("Действия с чатом", "Chat actions"), Modifier.size(18.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }

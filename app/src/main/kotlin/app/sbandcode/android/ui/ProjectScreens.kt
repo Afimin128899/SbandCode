@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Surface
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -125,6 +127,8 @@ fun ChatSearchScreen(brain: Brain, back: () -> Unit) {
 @Composable
 fun ProfilesScreen(brain: Brain, back: () -> Unit) {
     var editor by remember { mutableStateOf<ProjectProfile?>(null) }
+    var renaming by remember { mutableStateOf<ProjectProfile?>(null) }
+    var deletingProfile by remember { mutableStateOf<ProjectProfile?>(null) }
     var folders by remember { mutableStateOf(false) }
     val current = brain.folder().absolutePath
     Page(tr("Профили проектов", "Project profiles"), back) { mod ->
@@ -146,11 +150,20 @@ fun ProfilesScreen(brain: Brain, back: () -> Unit) {
             items(brain.prefs.profiles, key = { it.directory }) { profile ->
                 Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(18.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(brain.folderLabel(profile.directory), style = MaterialTheme.typography.titleMedium)
+                Text(profile.name?.takeIf { it.isNotBlank() } ?: brain.folderLabel(profile.directory), style = MaterialTheme.typography.titleMedium)
                 Text(profile.model?.let { brain.model(it)?.name ?: it } ?: tr("Модель по умолчанию", "Default model"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    TextButton({ editor = profile }) { Text(tr("Изменить", "Edit")) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    var menu by remember { mutableStateOf(false) }
+                    Box {
+                        TextButton({ menu = true }) { Text("⋮", style = MaterialTheme.typography.titleLarge) }
+                        DropdownMenu(menu, { menu = false }) {
+                            DropdownMenuItem(text = { Text(tr("Настройки", "Settings")) }, onClick = { editor = profile; menu = false })
+                            DropdownMenuItem(text = { Text(tr("Переименовать", "Rename")) }, onClick = { renaming = profile; menu = false })
+                            DropdownMenuItem(text = { Text(tr("Удалить", "Remove"), color = MaterialTheme.colorScheme.error) },
+                                onClick = { deletingProfile = profile; menu = false })
+                        }
+                    }
                     TextButton({
                         if (profile.directory == brain.engine.workspace.absolutePath || brain.filesGranted) {
                             brain.update { it.copy(folder = profile.directory) }
@@ -159,14 +172,24 @@ fun ProfilesScreen(brain: Brain, back: () -> Unit) {
                                 back()
                             }
                         } else folders = true
-                    }) { Text(tr("Новый чат здесь", "New chat here")) }
-                    TextButton({ brain.removeProfile(profile.directory) }) { Text(tr("Удалить", "Remove")) }
+                    }) { Text(tr("Открыть", "Open")) }
                 }
                 }
             }
         }
     }
     if (folders) FolderDialog(brain) { folders = false }
+    renaming?.let { original ->
+        var title by remember(original) { mutableStateOf(original.name ?: brain.folderLabel(original.directory)) }
+        AlertDialog(onDismissRequest = { renaming = null }, title = { Text(tr("Имя проекта", "Project name")) },
+            text = { OutlinedTextField(title, { title = it }, singleLine = true) },
+            confirmButton = { TextButton({ brain.saveProfile(original.copy(name = title.trim())); renaming = null }, enabled = title.isNotBlank()) { Text(tr("Сохранить", "Save")) } },
+            dismissButton = { TextButton({ renaming = null }) { Text(tr("Отмена", "Cancel")) } })
+    }
+    deletingProfile?.let { original -> AlertDialog(onDismissRequest = { deletingProfile = null },
+        title = { Text(tr("Удалить профиль?", "Remove profile?")) }, text = { Text(tr("Файлы проекта сохранятся.", "Project files will remain.")) },
+        confirmButton = { TextButton({ brain.removeProfile(original.directory); deletingProfile = null }) { Text(tr("Удалить", "Remove"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton({ deletingProfile = null }) { Text(tr("Отмена", "Cancel")) } }) }
     editor?.let { initial ->
         var profile by remember(initial) { mutableStateOf(initial) }
         AlertDialog(
@@ -269,15 +292,17 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
             item {
                 WorkspaceIntro(tr("Репозиторий проекта", "Project repository"),
                     tr("Проверьте файлы, сохраните коммит и отправьте ветку на GitHub.", "Review files, commit changes and push your branch to GitHub."))
-                Text(tr("РАБОЧАЯ ПАПКА", "WORKSPACE"), style = MaterialTheme.typography.labelSmall,
+                Text(tr("Репозиторий", "Repository"), style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary)
                 Text(directory.absolutePath, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton({ showClone = true }, enabled = !pending) { Text(tr("Клонировать", "Clone")) }
-                    TextButton({ work() }, enabled = !pending) { Text(tr("Обновить", "Refresh")) }
-                    TextButton({ brain.screens.add("github") }, enabled = !pending) {
-                        Text(login?.let { "@$it" } ?: tr("Войти в GitHub", "Sign in to GitHub"))
+                Box {
+                    var menu by remember { mutableStateOf(false) }
+                    TextButton({ menu = true }) { Text(tr("⋮ Действия", "⋮ Actions")) }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text(tr("Клонировать", "Clone")) }, enabled = !pending, onClick = { menu = false; showClone = true })
+                        DropdownMenuItem(text = { Text(tr("Обновить", "Refresh")) }, enabled = !pending, onClick = { menu = false; work() })
+                        DropdownMenuItem(text = { Text(login?.let { "@$it" } ?: "GitHub") }, onClick = { menu = false; brain.screens.add("github") })
                     }
                 }
                 destination?.let { target ->
@@ -291,6 +316,7 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
                         Button({ send = target }, enabled = login != null && status?.history?.isNotBlank() == true && !pending && !agentRunning) {
                             Text(tr("Отправить ветку", "Push branch"))
                         }
+                        ExpandableSection(tr("Дополнительно", "More")) {
                         TextButton({
                             work {
                                 prBase = git.defaultBase()
@@ -300,6 +326,7 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
                                 prTarget = target
                             }
                         }, enabled = !pending && target.branch.isNotEmpty()) { Text(tr("Черновик pull request", "Pull request draft")) }
+                        }
                     }
                 }
                 if (status != null && destination == null) Text(
@@ -311,9 +338,11 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
                 pushed?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
                 problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 status?.let { value ->
+                    Section(tr("Ветка", "Branch"))
                     Choice(tr("Ветка", "Branch"), value.branches.map { it to it }, value.branch) {
                         if (it != null && it != value.branch && !pending && !agentRunning) branch = it
                     }
+                    ExpandableSection(tr("Контрольные точки", "Checkpoints")) {
                     TextButton({ work { git.checkpoint(); checkpointFiles = emptyList() } },
                         enabled = !pending && !agentRunning && checkpointFiles == null) {
                         Text(tr("Создать контрольную точку", "Create checkpoint"))
@@ -322,7 +351,8 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
                         checkpointFiles = git.checkpointFiles()
                         if (checkpointFiles == null) error(tr("Сначала создайте контрольную точку", "Create a checkpoint first"))
                     } }, enabled = !pending && !agentRunning) { Text(tr("Сравнить с контрольной точкой", "Compare with checkpoint")) }
-                    Section(tr("Изменения", "Changes"))
+                    }
+                    Section(tr("Файлы", "Files"))
                     if (value.changes.isEmpty()) Text(tr("Рабочая копия чистая", "Working tree is clean"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -359,10 +389,11 @@ fun GitScreen(brain: Brain, back: () -> Unit) {
                 }, enabled = selected.isNotEmpty() && commit.isNotBlank() && !pending && !agentRunning) {
                     Text(tr("Создать коммит", "Commit"))
                 }
-                Section(tr("История", "History"))
+                ExpandableSection(tr("История", "History")) {
                 Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(14.dp)).padding(14.dp)) {
                     SelectionContainer { Text(status?.history.orEmpty(), fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.bodySmall) }
+                }
                 }
             }
         }
@@ -596,23 +627,33 @@ fun PreviewScreen(brain: Brain, back: () -> Unit) {
     var error by remember { mutableStateOf(false) }
     Page(tr("Веб-предпросмотр", "Web preview"), back) { mod ->
         Column(mod.navigationBarsPadding().imePadding().fillMaxSize()) {
-            Box(Modifier.padding(horizontal = 16.dp)) {
-                WorkspaceIntro(tr("Проект в браузере", "Your project in the browser"),
-                    tr("Запустите сервер проекта и укажите его локальный адрес.", "Start your project server and enter its local address."))
-            }
             OutlinedTextField(address, { address = it; error = false },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
-                label = { Text(tr("Адрес локального сервера", "Local server URL")) }, isError = error)
-            TextButton({
+                label = { Text(tr("Адрес локального сервера", "Local server URL")) }, isError = error,
+                trailingIcon = { IconButton({
                 val target = address.trim()
                 error = !isLoopback(Uri.parse(target))
                 if (!error) {
                     brain.previewUrl = target
                     refresh++
                 }
-            }, Modifier.padding(horizontal = 12.dp)) { Text(tr("Открыть / обновить", "Open / refresh")) }
-            TextButton({ showConsole = true }, enabled = console.isNotEmpty(), modifier = Modifier.padding(horizontal = 12.dp)) {
+                }) { Text("↻", style = MaterialTheme.typography.titleLarge) } })
+            if (error) Text(tr("Укажите HTTP(S)-адрес локального сервера", "Enter a local HTTP(S) server URL"), color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp))
+            TextButton({ showConsole = !showConsole }, modifier = Modifier.padding(horizontal = 12.dp)) {
                 Text(tr("Консоль (${console.size})", "Console (${console.size})"))
+            }
+            if (showConsole) Surface(color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp).padding(horizontal = 16.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
+                    SelectionContainer { Text(console.joinToString("\n").ifBlank { tr("Консоль пока пуста", "Console is empty") },
+                        fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
+                    TextButton({
+                        brain.shared = (tr("Консоль веб-предпросмотра", "Web preview console") + "\n" +
+                            console.takeLast(25).joinToString("\n").takeLast(6000)) to emptyList()
+                        brain.screens.clear()
+                    }, enabled = console.isNotEmpty()) { Text(tr("В черновик чата", "Add to chat draft")) }
+                }
             }
             brain.previewUrl?.let { url ->
                 AndroidView(
@@ -655,16 +696,5 @@ fun PreviewScreen(brain: Brain, back: () -> Unit) {
             }
         }
     }
-    if (showConsole) AlertDialog(onDismissRequest = { showConsole = false },
-        title = { Text(tr("Консоль сайта", "Site console")) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            SelectionContainer { Text(console.joinToString("\n"), fontFamily = FontFamily.Monospace) }
-        } },
-        confirmButton = { TextButton({
-            brain.shared = (tr("Консоль веб-предпросмотра", "Web preview console") + "\n" +
-                console.takeLast(25).joinToString("\n").takeLast(6000)) to emptyList()
-            brain.screens.clear()
-        }, enabled = console.isNotEmpty()) { Text(tr("Добавить в черновик чата", "Add to chat draft")) } },
-        dismissButton = { TextButton({ showConsole = false }) { Text(tr("Закрыть", "Close")) } })
 
 }

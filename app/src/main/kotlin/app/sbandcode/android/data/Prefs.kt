@@ -73,9 +73,10 @@ data class ProjectProfile(
     val shell: String?,
     val read: String? = null,
     val edit: String? = null,
+    val name: String? = null,
 ) {
     fun json() = jsonOf("directory" to directory, "model" to model, "agent" to agent,
-        "shell" to shell, "read" to read, "edit" to edit)
+        "shell" to shell, "read" to read, "edit" to edit, "name" to name)
 
     fun permissions(): JSONArray? {
         val rules = listOf("shell" to shell, "read" to read, "edit" to edit).mapNotNull { (action, effect) ->
@@ -86,7 +87,7 @@ data class ProjectProfile(
 
     companion object {
         fun from(o: JSONObject): ProjectProfile? = o.str("directory")?.let {
-            ProjectProfile(it, o.str("model"), o.str("agent"), o.str("shell"), o.str("read"), o.str("edit"))
+            ProjectProfile(it, o.str("model"), o.str("agent"), o.str("shell"), o.str("read"), o.str("edit"), o.str("name"))
         }
     }
 }

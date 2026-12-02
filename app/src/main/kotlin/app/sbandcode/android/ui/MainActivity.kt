@@ -229,7 +229,7 @@ private fun BottomTabs(top: String?, historyVisible: Boolean, navigate: (String?
         modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)
             .fillMaxWidth().alpha(if (historyVisible) 0f else 1f),
         shape = RoundedCornerShape(22.dp),
-        color = Color.Black,
+        color = MaterialTheme.colorScheme.surface,
     ) {
         Row(Modifier.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for ((route, label, icon) in destinations) {

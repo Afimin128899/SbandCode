@@ -3,6 +3,7 @@ package app.sbandcode.android.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
@@ -27,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +60,15 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
     var slot by remember { mutableStateOf(0) }
     var contextText by remember { mutableStateOf("32768") }
     var outputText by remember { mutableStateOf("4096") }
+    var listing by remember { mutableStateOf(true) }
+    var names by remember { mutableStateOf<List<String>?>(null) }
+    var listRevision by remember { mutableStateOf(0) }
+    LaunchedEffect(listRevision) {
+        try { names = (0..9).map { brain.customApi(it).name }; message = null }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { message = tr("Не удалось прочитать подключения. Проверьте конфигурацию.", "Could not read connections. Check configuration.") }
+    }
+    BackHandler(!listing && !working) { listing = true }
 
     LaunchedEffect(slot) {
         ready = false
@@ -96,15 +107,24 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
         }
     }
 
-    Page(tr("Свой API и модели", "Custom API and models"), back) { mod ->
+    Page(tr("Свой API и модели", "Custom API and models"), { if (!working) { if (listing) back() else listing = true } }) { mod ->
+        if (listing) Column(mod.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(tr("Подключения · до 10 API", "Connections · up to 10 APIs"), style = MaterialTheme.typography.titleLarge)
+            if (names == null) androidx.compose.material3.CircularProgressIndicator()
+            if (names == null && message != null) {
+                Text(message.orEmpty(), color = MaterialTheme.colorScheme.error)
+                TextButton({ listRevision++ }) { Text(tr("Повторить", "Retry")) }
+            }
+            names?.forEachIndexed { index, title ->
+                if (title.isNotBlank()) OutlinedButton({ slot = index; listing = false }, modifier = Modifier.fillMaxWidth()) { Text(title) }
+            }
+            Button({ slot = names?.indexOfFirst { it.isBlank() }?.takeIf { it >= 0 } ?: 0; listing = false },
+                enabled = names?.any { it.isBlank() } == true, modifier = Modifier.fillMaxWidth()) { Text(tr("Добавить подключение", "Add connection")) }
+        } else
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding()
             .padding(horizontal = 16.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text(tr("Ваши подключения · до 10 API", "Your connections · up to 10 APIs"), style = MaterialTheme.typography.titleMedium)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (index in 0..9) FilterChip(selected = slot == index, enabled = !working,
-                    onClick = { slot = index }, label = { Text("API ${index + 1}") })
-            }
             Text(tr("Подключите OpenAI-совместимый сервис. Модели появятся в выборе модели чата.",
                 "Connect an OpenAI-compatible service. Its models will appear in the chat model picker."),
                 style = MaterialTheme.typography.bodyMedium,
@@ -202,6 +222,7 @@ fun CustomApiScreen(brain: Brain, back: () -> Unit) {
                     val context = contextText.toIntOrNull() ?: error(tr("Укажите контекст числом", "Enter a numeric context limit"))
                     val output = outputText.toIntOrNull() ?: error(tr("Укажите лимит ответа числом", "Enter a numeric output limit"))
                     brain.saveCustomApi(profile.copy(models = ids.lines().map(String::trim).filter(String::isNotEmpty), context = context, output = output), slot)
+                    names = (0..9).map { brain.customApi(it).name }
                     message = tr("Сохранено. Модели доступны в выборе модели чата.", "Saved. Models are in the chat model picker.")
                 }
             }, enabled = edit && brain.ready && profile.address.isNotBlank() && ids.isNotBlank(),

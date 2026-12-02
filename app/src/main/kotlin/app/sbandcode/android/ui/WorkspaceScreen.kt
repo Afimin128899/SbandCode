@@ -38,9 +38,9 @@ fun WorkspaceScreen(brain: Brain, back: () -> Unit) {
                 items(destinations.filter { it.title.contains(query.trim(), true) }, key = { it.route }) { item ->
                     Surface(onClick = { brain.screens.add(item.route) }, shape = RoundedCornerShape(30.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 132.dp)) {
+                        modifier = Modifier.fillMaxWidth().height(160.dp)) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                            Text(item.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 26.dp))
+                            Text(item.title, style = MaterialTheme.typography.titleMedium)
                             Icon(item.icon, null, Modifier.size(30.dp), tint = item.color)
                         }
                     }

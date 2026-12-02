@@ -195,7 +195,7 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
         TopAppBar(
             navigationIcon = {
                 Surface(onClick = openDrawer, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.padding(start = 12.dp).size(46.dp)) {
+                    modifier = Modifier.padding(start = 12.dp).size(48.dp)) {
                     Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Menu, tr("История чатов", "Chat history")) }
                 }
             },
@@ -972,7 +972,7 @@ private fun Answer(m: Message, live: Boolean, last: Boolean, hideError: Boolean,
         if (live && m.parts.isEmpty()) Dots()
         if (!hideError) m.error?.let { ErrorCard(it) }
         if (!live && (text.isNotEmpty() || last || m.done)) Row(verticalAlignment = Alignment.CenterVertically) {
-            val small = Modifier.size(36.dp)
+            val small = Modifier.size(48.dp)
             val tint = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
             if (text.isNotEmpty()) IconButton({ clipboard.setText(AnnotatedString(text)) }, small, colors = tint) {
                 Icon(Icons.Filled.ContentCopy, tr("Копировать", "Copy"), Modifier.size(18.dp))
@@ -1027,7 +1027,7 @@ private fun Composer(
                     Icon(Icons.Filled.Edit, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                     Text(tr("Изменение сообщения", "Editing a message"), style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 6.dp).weight(1f))
-                    IconButton(cancelEdit, Modifier.size(32.dp)) { Icon(Icons.Filled.Close, tr("Отмена", "Cancel"), Modifier.size(18.dp)) }
+                    IconButton(cancelEdit, Modifier.size(48.dp)) { Icon(Icons.Filled.Close, tr("Отмена", "Cancel"), Modifier.size(18.dp)) }
                 }
             }
             if (editing == null && pictures.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(8.dp),
@@ -1090,16 +1090,11 @@ private fun Composer(
                     SheetAction(Icons.Filled.AttachFile, tr("Файлы", "Files")) {
                         extras = false; files.launch(arrayOf("*/*"))
                     },
-                    if (model?.images == true) SheetAction(Icons.Filled.AddPhotoAlternate, tr("Фото", "Photos")) {
+                    SheetAction(Icons.Filled.AddPhotoAlternate, tr("Фото", "Photos"), enabled = model?.images == true) {
                         extras = false; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    } else null,
-                    SheetAction(Icons.Filled.Description, tr("Шаблоны", "Templates")) {
-                        extras = false; openTemplates()
                     },
-                    plan?.let { prepare ->
-                        SheetAction(Icons.AutoMirrored.Filled.FormatListBulleted, tr("Сначала план", "Plan first")) {
-                            extras = false; prepare()
-                        }
+                    SheetAction(Icons.Filled.Description, tr("План", "Plan")) {
+                        extras = false; brain.screens.add("planner")
                     },
                 )
                 Text(tr("ДЕЙСТВИЯ", "ACTIONS"), style = MaterialTheme.typography.labelSmall,
@@ -1109,10 +1104,16 @@ private fun Composer(
                     for (action in pair) SheetActionCard(action, Modifier.weight(1f))
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
+                if (model?.images != true) Text(tr("Фото недоступно: выбранная модель не принимает изображения.", "Photos unavailable: this model does not accept images."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Папка проекта", "Project folder"), Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium)
                     FolderChip(brain)
+                }
+                ExpandableSection(tr("Другие действия", "More actions")) {
+                    TextButton({ extras = false; openTemplates() }) { Text(tr("Шаблоны проекта", "Project templates")) }
+                    if (plan != null) TextButton({ extras = false; plan() }) { Text(tr("План для этого сообщения", "Plan for this message")) }
                 }
             }
             if (model != null) ResponseModes(brain, model, enabled = !running)
@@ -1139,11 +1140,11 @@ private fun Composer(
     }
 }
 
-private data class SheetAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+private data class SheetAction(val icon: ImageVector, val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
 
 @Composable
 private fun SheetActionCard(action: SheetAction, modifier: Modifier = Modifier) {
-    Surface(onClick = action.onClick, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    Surface(onClick = action.onClick, enabled = action.enabled, color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(16.dp), modifier = modifier.heightIn(min = 76.dp)) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.SpaceBetween) {
@@ -1242,10 +1243,12 @@ private fun ModeChoice(label: String, selected: Boolean, enabled: Boolean, modif
     Surface(onClick = onClick, enabled = enabled, color = background,
         border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
         shape = RoundedCornerShape(12.dp), modifier = modifier.heightIn(min = 48.dp).alpha(if (enabled) 1f else 0.48f)) {
-        Box(Modifier.padding(horizontal = 8.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.labelMedium,
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text((if (selected) "✓ " else "") + label, style = MaterialTheme.typography.labelMedium,
                 color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            )
+            if (!enabled) Text(tr("Недоступно для модели или во время ответа", "Unavailable for this model or while responding"),
+                style = MaterialTheme.typography.labelSmall)
         }
     }
 }

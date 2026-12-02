@@ -26,6 +26,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -93,6 +98,9 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
     var servers by remember { mutableStateOf<List<JSONObject>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    var installOpen by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var address by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("") }
     var installResult by remember { mutableStateOf<String?>(null) }
@@ -133,6 +141,11 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Spacer(Modifier.height(8.dp))
+            TabRow(tab) {
+                Tab(tab == 0, { tab = 0 }, text = { Text(tr("Скиллы", "Skills")) })
+                Tab(tab == 1, { tab = 1 }, text = { Text("MCP") })
+            }
+            if (tab == 0) {
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(24.dp))
                 .padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(tr("РАСШИРЕНИЯ", "EXTENSIONS"), style = MaterialTheme.typography.labelSmall,
@@ -141,8 +154,8 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                 Text(tr("Скиллы обучают ассистента задачам, MCP подключает инструменты", "Skills guide the assistant; MCP connects tools"),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            ToolsLabel(tr("ДОБАВИТЬ СКИЛЛ", "ADD A SKILL"))
-            ExpandableSection(tr("Установить скиллы", "Install skills")) {
+            Button({ installOpen = !installOpen }, modifier = Modifier.fillMaxWidth()) { Text(tr("Добавить", "Add")) }
+            if (installOpen) {
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(tr("GitHub или файл", "GitHub or file"), style = MaterialTheme.typography.titleMedium)
@@ -202,8 +215,13 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                                         style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                                 }
                                 val path = skill.str("path").orEmpty()
-                                if (brain.removable(path)) IconButton({ work { brain.removeSkill(path) } }, enabled = !busy && !brain.installingSkill) {
-                                    Icon(Icons.Filled.Delete, tr("Удалить", "Delete"))
+                                if (brain.removable(path)) Box {
+                                    var menu by remember { mutableStateOf(false) }
+                                    IconButton({ menu = true }, enabled = !busy && !brain.installingSkill) { Icon(Icons.Filled.MoreVert, tr("Действия", "Actions")) }
+                                    DropdownMenu(menu, { menu = false }) {
+                                        DropdownMenuItem(text = { Text(tr("Удалить", "Delete"), color = MaterialTheme.colorScheme.error) },
+                                            onClick = { menu = false; deleting = path to false })
+                                    }
                                 }
                             }
                         }
@@ -211,8 +229,8 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                 }
             }
 
-            ToolsLabel(tr("ПОДКЛЮЧЕНИЯ", "CONNECTIONS"))
-            ExpandableSection(tr("Серверы MCP", "MCP servers")) {
+            } else {
+            ToolsLabel(tr("СЕРВЕРЫ MCP", "MCP SERVERS"))
                 Text(tr("Серверы с дополнительными инструментами для модели. Удалённые работают по адресу; локальным нужна программа на телефоне.",
                     "Servers with extra tools for the model. Remote ones work by address; local ones need a program on the phone."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -233,7 +251,7 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                             Text(tr("Войти", "Sign in"))
                         }
                     }
-                    IconButton({ work { brain.removeMcp(name) } }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete")) }
+                    IconButton({ deleting = name to true }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete"), tint = MaterialTheme.colorScheme.error) }
                 }
                 OutlinedButton({ adding = true }, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -246,7 +264,12 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
         }
     }
 
-    if (adding) McpDialog(onDone = { name, server -> adding = false; work { brain.addMcp(name, server) } }, onCancel = { adding = false })
+    if (adding) McpWizard(brain, onDone = { name, server -> brain.addMcp(name, server); round++; adding = false }, onCancel = { adding = false })
+    deleting?.let { target -> AlertDialog(onDismissRequest = { deleting = null },
+        title = { Text(tr("Удалить?", "Delete?")) }, text = { Text(target.first) },
+        confirmButton = { TextButton({ deleting = null; work { if (target.second) brain.removeMcp(target.first) else brain.removeSkill(target.first) } }) {
+            Text(tr("Удалить", "Delete"), color = MaterialTheme.colorScheme.error)
+        } }, dismissButton = { TextButton({ deleting = null }) { Text(tr("Отмена", "Cancel")) } }) }
 }
 
 @Composable

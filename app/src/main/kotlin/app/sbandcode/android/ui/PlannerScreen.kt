@@ -15,6 +15,7 @@ import app.sbandcode.android.Brain
 import app.sbandcode.android.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 @Composable
 fun PlannerScreen(brain: Brain, back: () -> Unit) {
@@ -25,56 +26,102 @@ fun PlannerScreen(brain: Brain, back: () -> Unit) {
     var idea by rememberSaveable(prefix) { mutableStateOf(storage.getString("$prefix:idea", "").orEmpty()) }
     var refinement by rememberSaveable(prefix) { mutableStateOf(storage.getString("$prefix:refinement", "").orEmpty()) }
     var result by rememberSaveable(prefix) { mutableStateOf(storage.getString("$prefix:result", "").orEmpty()) }
-    LaunchedEffect(idea, refinement, result) {
-        storage.edit().putString("$prefix:idea", idea).putString("$prefix:refinement", refinement)
-            .putString("$prefix:result", result).apply()
-    }
-    var busy by remember { mutableStateOf(false) }
+    var proposal by rememberSaveable(prefix) { mutableStateOf(storage.getString("$prefix:proposal", "").orEmpty()) }
+    var questions by rememberSaveable(prefix) { mutableStateOf(storage.getString("$prefix:questions", "").orEmpty()) }
+    var answers by rememberSaveable(prefix) { mutableStateOf(storage.getString("$prefix:answers", "").orEmpty()) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var mode by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var retry by remember { mutableStateOf("create") }
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
-    fun generate() {
-        busy = true
-        error = null
-        val request = "Help the user design and expand a project plan. Respond in the language of their idea. " +
-            "Develop the idea with concrete features, user flows, architecture, milestones, acceptance criteria and open questions. " +
-            "Mark assumptions and suggestions clearly. Return the complete updated plan. Do not implement anything.\n\n" +
-            "Idea:\n$idea\n\nCurrent plan:\n$result\n\nRequested additions:\n$refinement"
+    LaunchedEffect(idea, refinement, result, proposal, questions, answers) {
+        storage.edit().putString("$prefix:idea", idea).putString("$prefix:refinement", refinement)
+            .putString("$prefix:result", result).putString("$prefix:proposal", proposal)
+            .putString("$prefix:questions", questions).putString("$prefix:answers", answers).apply()
+    }
+    fun generate(kind: String) {
+        if (mode != null) return
+        mode = kind; retry = kind; error = null
+        val request = if (kind == "add") {
+            "Suggest ONLY missing steps and clarifications for the following project plan. Return additions as markdown, " +
+                "never replace or repeat the whole plan. User must approve before applying. Respond in user's language. " +
+                "No execution.\nIdea: $idea\nCurrent plan:\n$result\nRequested changes:\n$refinement"
+        } else {
+            "Help design a project, not execute it. Return ONLY JSON with fields questions (array of up to 3 short questions) " +
+                "and draft (markdown string with goal, milestones, concrete tasks, acceptance criteria). " +
+                "If essential information is missing and no answers are given, ask questions and leave draft empty. " +
+                "If answers are provided, produce the draft and mark remaining assumptions; no further interview. " +
+                "Respond in user's language.\nIdea:\n$idea\nQuestions:\n$questions\nAnswers:\n$answers"
+        }
         scope.launch {
             try {
-                result = brain.plan(directory, request)
-                refinement = ""
+                val response = brain.plan(directory, request)
+                if (kind == "add") { proposal = response }
+                else {
+                    val json = JSONObject(response.substringAfter('{', "").let { "{" + it.substringBeforeLast('}') + "}" })
+                    val list = json.optJSONArray("questions")
+                    val draft = json.optString("draft").trim()
+                    val nextQuestions = (0 until minOf(list?.length() ?: 0, 3)).mapNotNull { list?.optString(it)?.takeIf(String::isNotBlank) }
+                    check(draft.isNotBlank() || nextQuestions.isNotEmpty()) { tr("Модель вернула пустой план. Повторите попытку.", "The model returned an empty plan. Retry.") }
+                    if (draft.isNotBlank()) { result = draft; questions = ""; answers = "" }
+                    else questions = nextQuestions.mapIndexed { i, q -> "${i + 1}. $q" }.joinToString("\n")
+                }
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { error = e.message ?: tr("Не удалось подготовить план", "Could not prepare plan") }
-            finally { busy = false }
+            catch (e: Exception) { error = e.message ?: tr("Не удалось составить план", "Could not prepare plan") }
+            finally { mode = null }
         }
     }
+    val busy = mode != null
+    val canGenerate = brain.ready && brain.currentModel() != null && idea.isNotBlank() && !busy
     Page(tr("План проекта", "Project plan"), back) { modifier ->
         Column(modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            WorkspaceIntro(tr("От идеи к проекту", "From idea to project"),
-                tr("Опишите задумку. Помощник предложит функции и этапы, а затем дополнит план по вашим уточнениям.",
-                    "Describe your idea. The assistant suggests features and milestones, then refines the plan with your feedback."))
+            WorkspaceIntro(tr("От идеи к плану", "From idea to plan"),
+                tr("Опишите задачу. ИИ уточнит детали и поможет составить план. Выполнение не запускается.",
+                    "Describe a task. AI clarifies details and helps draft a plan. It will not execute it."))
             Text(brain.folderLabel(directory.absolutePath), style = MaterialTheme.typography.labelMedium)
             OutlinedTextField(idea, { idea = it }, label = { Text(tr("Идея и пожелания", "Idea and goals")) },
                 minLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth())
-            if (result.isNotBlank()) {
-                OutlinedTextField(result, { result = it }, label = { Text(tr("Ваш план — можно редактировать", "Your plan — editable")) },
-                    minLines = 8, maxLines = 20, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(refinement, { refinement = it }, label = { Text(tr("Что дополнить или изменить?", "What should change?")) },
-                    placeholder = { Text(tr("Добавь авторизацию и разбей на этапы", "Add sign-in and break it into milestones")) },
-                    minLines = 2, enabled = !busy, modifier = Modifier.fillMaxWidth())
+            OutlinedButton({
+                idea = brain.messages.filter { it.role == "user" || it.role == "assistant" }
+                    .takeLast(12).joinToString("\n\n") { "${it.role}: ${it.text}" }.takeLast(12000)
+            }, enabled = !busy && brain.messages.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text(tr("Взять за основу текущий чат", "Use current chat")) }
+            if (questions.isNotBlank()) {
+                Text(questions, style = MaterialTheme.typography.bodyLarge)
+                OutlinedTextField(answers, { answers = it }, label = { Text(tr("Ответы на вопросы", "Your answers")) },
+                    minLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth())
             }
-            Button({ generate() }, enabled = !busy && brain.ready && brain.currentModel() != null && idea.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()) {
-                Text(if (busy) tr("Продумываю план…", "Planning…") else if (result.isBlank()) tr("Помоги составить план", "Help me plan")
-                    else tr("Дополнить план", "Refine plan"))
+            if (result.isBlank()) Button({ generate("create") }, enabled = canGenerate && (questions.isBlank() || answers.isNotBlank()), modifier = Modifier.fillMaxWidth()) {
+                Text(if (busy) tr("Составляем план…", "Drafting plan…") else tr("Составить", "Create plan"))
+            }
+            if (result.isNotBlank()) {
+                if (editing) OutlinedTextField(result, { result = it }, label = { Text(tr("План", "Plan")) },
+                    minLines = 8, maxLines = 20, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                else androidx.compose.foundation.text.selection.SelectionContainer { Markdown(result) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton({ editing = !editing }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(if (editing) tr("Готово", "Done") else tr("Редактировать", "Edit")) }
+                    OutlinedButton({ clipboard.setText(AnnotatedString(result)) }, modifier = Modifier.weight(1f)) { Text(tr("Копировать", "Copy")) }
+                }
+                OutlinedTextField(refinement, { refinement = it }, label = { Text(tr("Что дополнить?", "What should we add?")) },
+                    minLines = 2, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                Button({ generate("add") }, enabled = canGenerate && proposal.isBlank(), modifier = Modifier.fillMaxWidth()) {
+                    Text(if (mode == "add") tr("Дополняем план…", "Refining plan…") else tr("Дополнить", "Refine"))
+                }
+            }
+            if (proposal.isNotBlank()) Column(Modifier.graphitePanel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(tr("Предложения ИИ · ещё не применены", "AI suggestions · not applied"), style = MaterialTheme.typography.titleMedium)
+                Markdown(proposal)
+                Button({ result = result + "\n\n" + proposal; proposal = ""; refinement = "" },
+                    enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("Подтвердить и добавить", "Confirm and append")) }
+                TextButton({ proposal = "" }, enabled = !busy) { Text(tr("Отклонить", "Discard")) }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (result.isNotBlank()) TextButton({ clipboard.setText(AnnotatedString(result)) }) { Text(tr("Копировать план", "Copy plan")) }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Text(tr("Создание плана использует выбранную модель и её API. Файлы проекта не изменяются.",
-                "Planning uses your selected model and API. Project files are not changed."), style = MaterialTheme.typography.bodySmall)
+            error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+                OutlinedButton({ generate(retry) }, enabled = canGenerate) { Text(tr("Повторить попытку", "Retry")) }
+            }
+            if (!brain.ready || brain.currentModel() == null) Text(tr("Подключите модель в настройках API", "Connect a model in API settings"))
         }
     }
 }

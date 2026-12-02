@@ -119,6 +119,9 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
     }
     var query by rememberSaveable { mutableStateOf("") }
+    var revealBackup by rememberSaveable { mutableStateOf(false) }
+    var revealAdvanced by rememberSaveable { mutableStateOf(false) }
+    var folders by remember { mutableStateOf(false) }
     Page(tr("Настройки", "Settings"), back) { mod ->
         Column(mod.imePadding()) {
         if (query.isNotBlank()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp),
@@ -131,9 +134,18 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 "local" to tr("Локальные модели", "Local models"),
                 "config" to tr("Конфигурация OpenCode", "OpenCode configuration"),
             ).filter { it.second.contains(query.trim(), true) }
-            if (matches.isEmpty()) Text(tr("Ничего не найдено", "No results"), color = MaterialTheme.colorScheme.onSurfaceVariant)
             for ((route, label) in matches) Column(Modifier.graphitePanel()) {
                 SettingsLink(Icons.Filled.Tune, label, "") { brain.screens.add(route) }
+            }
+            val actions = listOf<Pair<String, () -> Unit>>(
+                tr("Уведомления", "Notifications") to { openNotifications() },
+                tr("Папка новых чатов", "New chat folder") to { folders = true },
+                tr("Резервная копия чатов", "Chat backup") to { revealBackup = true; query = "" },
+                tr("Правила модели и данные", "Model rules and data") to { revealAdvanced = true; query = "" },
+            ).filter { it.first.contains(query.trim(), true) }
+            if (matches.isEmpty() && actions.isEmpty()) Text(tr("Ничего не найдено", "No results"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for ((label, action) in actions) Column(Modifier.graphitePanel()) {
+                SettingsLink(Icons.Filled.Tune, label, "", action)
             }
         } else Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -160,7 +172,6 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             }
 
             SettingsLabel(tr("ПРИЛОЖЕНИЕ", "APP"))
-            var folders by remember { mutableStateOf(false) }
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(32.dp))) {
                 SettingsLink(Icons.Filled.FolderOpen, tr("Папка новых чатов", "New chat folder"),
                     brain.folderLabel(brain.folder().absolutePath)) { folders = true }
@@ -173,10 +184,9 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                     } else openNotifications()
                 }
             }
-            if (folders) FolderDialog(brain) { folders = false }
 
             SettingsLabel(tr("ДАННЫЕ И УПРАВЛЕНИЕ", "DATA AND CONTROL"))
-            ExpandableSection(tr("Резервная копия чатов", "Chat backup")) {
+            ExpandableSection(tr("Резервная копия чатов", "Chat backup"), revealBackup) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton({ backup.launch("SbandCode-chats.json") },
                         enabled = brain.ready && !transferring && brain.sessions.isNotEmpty(),
@@ -190,7 +200,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 }
             }
 
-            ExpandableSection(tr("Дополнительно", "Advanced")) {
+            ExpandableSection(tr("Дополнительно", "Advanced"), revealAdvanced) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton({ brain.screens.add("local") }, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("Локальные модели", "Local models"))
@@ -244,6 +254,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
         }
     }
 
+    if (folders) FolderDialog(brain) { folders = false }
     if (wipe) AlertDialog(
         onDismissRequest = { wipe = false },
         title = { Text(tr("Удалить все чаты?", "Delete every chat?")) },
@@ -286,8 +297,8 @@ private fun SettingsLink(icon: ImageVector, title: String, detail: String, onCli
 
 
 @Composable
-internal fun ExpandableSection(title: String, content: @Composable () -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+internal fun ExpandableSection(title: String, initiallyExpanded: Boolean = false, content: @Composable () -> Unit) {
+    var expanded by rememberSaveable(title, initiallyExpanded) { mutableStateOf(initiallyExpanded) }
     val rotation = animateFloatAsState(if (expanded) 180f else 0f, tween(190), label = "expand arrow")
     Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp))) {
         ListItem(

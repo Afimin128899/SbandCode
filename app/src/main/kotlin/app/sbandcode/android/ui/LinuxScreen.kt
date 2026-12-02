@@ -80,6 +80,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
     Page("Linux", back) { mod ->
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ExpandableSection(tr("Установка и состояние Linux", "Linux installation and status")) {
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(22.dp)).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -93,6 +94,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                     else tr("НЕ УСТАНОВЛЕН · около 4 МБ", "NOT INSTALLED · about 4 MB"),
                     color = if (installed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall)
+            }
             }
 
             if (!installed) {
@@ -151,11 +153,16 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                         else IconButton({ run(command); command = "" }) { Icon(Icons.AutoMirrored.Filled.Send, null) }
                     },
                     modifier = Modifier.fillMaxWidth())
+                Button({ run(command); command = "" }, enabled = !running && command.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                    Text(if (running) tr("Выполняется…", "Running…") else tr("Запустить", "Run"))
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton({ run("cat /etc/alpine-release; uname -m; apk --version") }, enabled = !running) {
                         Text(tr("Проверить", "Check"))
                     }
-                    TextButton({ removing = true }) { Text(tr("Удалить Linux", "Remove Linux")) }
+                }
+                ExpandableSection(tr("Управление установкой", "Manage installation")) {
+                    TextButton({ removing = true }, enabled = !running) { Text(tr("Удалить Linux", "Remove Linux"), color = MaterialTheme.colorScheme.error) }
                 }
             }
             problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
