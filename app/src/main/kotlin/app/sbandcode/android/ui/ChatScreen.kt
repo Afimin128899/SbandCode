@@ -322,7 +322,7 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                     val paused = brain.canRetryFollowUps(id)
                     TextButton({ showQueue = true }, Modifier.weight(1f)) {
                         Icon(Icons.AutoMirrored.Filled.FormatListBulleted, null, Modifier.size(16.dp))
-                        Text(if (paused) tr("На паузе · $queued", "Paused · $queued") else tr("В очереди · $queued", "Queued · $queued"),
+                        Text(if (paused) tr("Не отправлено · $queued", "Not sent · $queued") else tr("Отправляется · $queued", "Sending · $queued"),
                             Modifier.padding(start = 6.dp))
                     }
                     if (paused) TextButton({ brain.retryFollowUps(id) }) { Text(tr("Отправить", "Send")) }
@@ -467,18 +467,23 @@ private fun FollowUpQueue(brain: Brain, id: String, dismiss: () -> Unit) {
                 Text(tr("Дополнить задачу", "Add to task"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 IconButton(dismiss) { Icon(Icons.Filled.Close, tr("Закрыть", "Close")) }
             }
-            Text(tr("Уточнение уйдёт следующим сообщением после текущего ответа. Если ответа сейчас нет — отправится сразу.",
-                "A follow-up sends after the current response. If idle, it sends immediately."),
+            Text(tr("Отправляется в чат сразу, даже во время ответа. Модель учтёт уточнение на ближайшем шаге.",
+                "Sends to the chat immediately, even during a response. The model uses it at the next step."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             MidnightTextField(addition, { addition = it }, placeholder = { Text(tr("Что добавить или уточнить?", "What should we add or clarify?")) },
                 modifier = Modifier.fillMaxWidth(), maxLines = 4)
-            Button({ if (brain.enqueueFollowUp(id, addition)) addition = "" }, enabled = addition.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Button({ if (brain.enqueueFollowUp(id, addition)) {
+                addition = ""; brain.saveDraft("followup:$id", "", emptyList()); dismiss()
+            } }, enabled = addition.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Add, null)
-                Text(tr("Добавить уточнение", "Add follow-up"), Modifier.padding(start = 8.dp))
+                Text(tr("Отправить сейчас", "Send now"), Modifier.padding(start = 8.dp))
             }
             if (pending.isEmpty()) {
                 Text(tr("Нет ожидающих сообщений", "No pending messages"), style = MaterialTheme.typography.bodySmall)
             } else {
+                if (!brain.ready) Text(tr("Нет соединения. Текст сохранён до подключения.", "Disconnected. Text is saved."), color = MaterialTheme.colorScheme.error)
+                if (brain.canRetryFollowUps(id)) FilledTonalButton({ brain.retryFollowUps(id) }, enabled = brain.ready,
+                    modifier = Modifier.fillMaxWidth()) { Text(tr("Повторить отправку", "Retry sending")) }
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 320.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),

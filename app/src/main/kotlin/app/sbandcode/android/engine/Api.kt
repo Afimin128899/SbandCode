@@ -9,10 +9,6 @@ import java.net.HttpURLConnection
 import java.io.IOException
 import java.net.URLEncoder
 
-class LocalConnectionError(cause: IOException) : IOException(cause.message, cause)
-
-class ApiError(val code: Int, message: String) : Exception(message)
-
 /** opencode's HTTP API, as its own desktop app uses it. */
 class Api(private val engine: Engine) {
     private fun open(path: String): HttpURLConnection {

@@ -31,6 +31,7 @@ import app.sbandcode.android.data.strings
 import app.sbandcode.android.data.ProjectProfile
 import app.sbandcode.android.engine.ChatNotifications
 import app.sbandcode.android.engine.Api
+import app.sbandcode.android.engine.SteeringDelivery
 import app.sbandcode.android.engine.ApiError
 import app.sbandcode.android.engine.LocalConnectionError
 import app.sbandcode.android.engine.Engine
@@ -60,6 +61,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
     private val ctx: Application get() = getApplication()
     val engine = Engine(app)
     val api = Api(engine)
+    private val steeringDelivery = SteeringDelivery(api::call)
     val linux = Linux(app, engine)
     val local = Local(app)
     val github = GitHubAccount(app)
@@ -104,6 +106,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
     private val posting = mutableStateMapOf<String, Boolean>()
     private val pausedFollowUps = mutableStateMapOf<String, Boolean>()
     private val activeFollowUps = mutableStateMapOf<String, String>()
+    private val pendingSteers = mutableStateMapOf<String, List<Message>>()
     private val queuePrefs = app.getSharedPreferences("follow-ups", 0)
 
     init {
@@ -162,7 +165,10 @@ class Brain(app: Application) : AndroidViewModel(app) {
         val before = pendingFollowUps(id)
         followUps[id] = before + FollowUp(text.trim(), pictures.toList())
         if (!saveQueue()) { followUps[id] = before; return false }
-        if (ready) sendNextFollowUp(id) else pausedFollowUps[id] = true
+        if (ready) {
+            pausedFollowUps.remove(id)
+            sendNextFollowUp(id)
+        } else pausedFollowUps[id] = true
         return true
     }
 
@@ -204,6 +210,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
     }
 
     fun retryFollowUps(id: String) {
+        if (!ready) { notice = tr("Дождитесь подключения к OpenCode", "Wait for OpenCode to connect"); return }
         pausedFollowUps.remove(id)
         sendNextFollowUp(id)
     }
@@ -392,6 +399,17 @@ class Brain(app: Application) : AndroidViewModel(app) {
             cursor = page.optJSONObject("cursor")?.str("next")
         } while (focus != null && raw.none { it.str("id") == focus } && cursor != null && cursors.add(cursor))
         val list = withContext(Dispatchers.IO) { raw.distinctBy { it.str("id") }.mapNotNull { Message.from(it, ::attachment) }.reversed() }
+        // Accepted steering input may still be in the engine inbox while a model step is streaming.
+        val inbox = try { api.get("/api/session/${Api.enc(id)}/inbox").optJSONArray("data").objects() }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { null }
+        if (inbox != null) {
+            pendingSteers[id] = inbox.filter { it.str("type") == "user" && it.str("delivery") == "steer" }.mapNotNull { item ->
+                val payload = item.optJSONObject("payload") ?: return@mapNotNull null
+                val key = item.str("id") ?: return@mapNotNull null
+                Message.from(JSONObject(payload.toString()).put("id", key).put("type", "user"), ::attachment)
+            }.filterNot { pending -> list.any { it.id == pending.id } }
+        } else pendingSteers[id] = pendingSteers[id].orEmpty().filterNot { pending -> list.any { it.id == pending.id } }
         if (open == id && focusedMessage == focus) {
             messages = list
             val retry = list.lastOrNull()?.retry
@@ -531,7 +549,8 @@ class Brain(app: Application) : AndroidViewModel(app) {
 
     /** The open chat's messages with whatever is still streaming laid over them. */
     fun shown(): List<Message> {
-        if (live.isEmpty()) return messages
+        val steering = pendingSteers[open].orEmpty()
+        if (live.isEmpty()) return messages + steering.filterNot { pending -> messages.any { it.id == pending.id } }
         val byMessage = live.toList().groupBy { it.message }
         fun part(l: Live): Part = if (l.reasoning) Part.Reasoning(l.text, 0) else Part.Text(l.text)
         val out = messages.map { m ->
@@ -553,7 +572,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
         for ((id, pieces) in byMessage) if (out.none { it.id == id }) {
             out += Message(id, "assistant", parts = pieces.map { part(it) }, done = false)
         }
-        return out
+        return out + steering.filterNot { pending -> out.any { it.id == pending.id } }
     }
 
     // ---- models ----
@@ -776,14 +795,20 @@ class Brain(app: Application) : AndroidViewModel(app) {
     }
 
     private fun sendNextFollowUp(id: String) {
-        if (isRunning(id) || pausedFollowUps[id] == true) return
+        if (!ready || pausedFollowUps[id] == true) return
         if (activeFollowUps.containsKey(id)) return
         val next = followUps[id]?.firstOrNull() ?: return
         activeFollowUps[id] = next.key
         viewModelScope.launch {
             guard {
                 try {
-                    if (!wasAdmitted(id, next.key)) prompt(id, next.text, next.pictures, next.key, captureCheckpoint = true)
+                    // Send now, including while a response is running. The engine incorporates steer
+                    // input at its next model step; do not interrupt tools or wait locally for idle.
+                    val files = JSONArray()
+                    for (path in next.pictures) files.put(jsonOf("uri" to Uri.fromFile(File(path)).toString(), "name" to File(path).name))
+                    steeringDelivery.send(id, next.key, next.text, files)
+                    pendingSteers[id] = pendingSteers[id].orEmpty().filterNot { it.id == next.key } +
+                        Message(next.key, "user", text = next.text, files = next.pictures)
                     activeFollowUps.remove(id)
                     removeFollowUp(id, next.key)
                 } catch (e: Exception) {
