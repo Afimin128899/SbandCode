@@ -194,7 +194,10 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             navigationIcon = {
-                IconButton(openDrawer) { Icon(Icons.Filled.Menu, tr("История чатов", "Chat history")) }
+                Surface(onClick = openDrawer, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.padding(start = 12.dp).size(46.dp)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Menu, tr("История чатов", "Chat history")) }
+                }
             },
             title = {
                 Row(
@@ -538,6 +541,25 @@ private fun Starting(brain: Brain) {
 
 @Composable
 private fun Welcome(brain: Brain, onSuggestion: (String) -> Unit) {
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            Text(when (hour) {
+                in 5..11 -> tr("Доброе утро!", "Good morning!")
+                in 12..17 -> tr("Добрый день!", "Good afternoon!")
+                else -> tr("Добрый вечер!", "Good evening!")
+            }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
+            Text(tr("Чем я могу вам помочь?", "How can I help you?"), style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (brain.currentModel() == null) TextButton({ brain.screens.add("providers") }) {
+                Text(tr("Подключить модель", "Connect a model"))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WelcomeSuggestions(brain: Brain, onSuggestion: (String) -> Unit) {
     Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(0.dp)) {
@@ -994,8 +1016,8 @@ private fun Composer(
     Surface(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding()
             .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(32.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shadowElevation = 4.dp,
     ) {
@@ -1023,6 +1045,17 @@ private fun Composer(
                 placeholder = { Text(tr("Напишите сообщение…", "Write a message…"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant) },
                 minLines = 1, maxLines = 6,
+                leadingIcon = {
+                    IconButton({ extras = true }) { Icon(Icons.Filled.Add, tr("Вложения и параметры", "Attachments and options")) }
+                },
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (running) IconButton(stop) { Icon(Icons.Filled.Stop, tr("Остановить", "Stop")) }
+                        if (canSend) IconButton(send, enabled = !running || editing == null) {
+                            Icon(Icons.AutoMirrored.Filled.Send, tr("Отправить", "Send"), tint = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                },
                 textStyle = MaterialTheme.typography.bodyLarge,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
@@ -1031,31 +1064,6 @@ private fun Composer(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row(Modifier.padding(start = 4.dp, end = 3.dp, bottom = 2.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                val hasOptions = editing == null || model?.variants?.isNotEmpty() == true || (model != null && brain.isLocal(model))
-                Surface(onClick = { extras = true }, enabled = hasOptions,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    shape = RoundedCornerShape(13.dp)) {
-                    Row(Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Filled.Add, null, Modifier.size(19.dp))
-                        Text(tr("Добавить", "Add"), style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                if (running) IconButton(stop, Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.Stop, tr("Остановить", "Stop"), Modifier.size(21.dp))
-                }
-                FilledIconButton(send, modifier = Modifier.size(42.dp), enabled = canSend && (!running || editing == null)) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.Send,
-                        if (running) tr("Добавить в очередь", "Queue follow-up") else tr("Отправить", "Send"),
-                        Modifier.size(19.dp),
-                    )
-                }
-            }
         }
     }
     if (extras) ModalBottomSheet(

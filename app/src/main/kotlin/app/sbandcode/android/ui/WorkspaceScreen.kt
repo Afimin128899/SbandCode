@@ -1,134 +1,59 @@
 package app.sbandcode.android.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.sbandcode.android.Brain
 import app.sbandcode.android.tr
 
+private data class Destination(val route: String, val title: String, val icon: ImageVector, val color: Color)
+
 @Composable
 fun WorkspaceScreen(brain: Brain, back: () -> Unit) {
-    Page(tr("Инструменты", "Tools"), back) { modifier ->
-        Column(
-            modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Spacer(Modifier.height(8.dp))
-            Column(
-                Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(24.dp))
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Text(tr("РАБОЧАЯ ОБЛАСТЬ", "WORKSPACE"), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text(tr("Ваш проект", "Your project"), style = MaterialTheme.typography.headlineSmall)
-                Text(brain.folderLabel(brain.folder().absolutePath), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-
-            ToolLink(brain, "planner", Icons.Filled.Description, tr("План проекта", "Project plan"),
-                tr("Придумать, дополнить и разбить на этапы", "Develop ideas, refine and create milestones"))
-            ExpandableSection(tr("Код и Git", "Code and Git")) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ToolLink(brain, "git", Icons.Filled.AccountTree, "Git",
-                tr("История, ветки и отправка на GitHub", "History, branches and push to GitHub"))
-            if (brain.open != null) ToolLink(brain, "changes", Icons.Filled.Description,
-                tr("Изменения в чате", "Chat changes"),
-                tr("Просмотреть файлы и сравнить правки", "Review files and compare edits"))
-            ToolLink(brain, "preview", Icons.Filled.Language,
-                tr("Предпросмотр", "Preview"),
-                tr("Открыть сайт и консоль", "Open the site and console"))
-            }
-            }
-
-            ToolLink(brain, "tools", Icons.Filled.Code,
-                tr("Скиллы и MCP", "Skills and MCP"),
-                tr("Добавить навыки и подключить инструменты", "Add skills and connect tools"))
-            ExpandableSection(tr("Дополнительно", "More tools")) {
-                Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ToolLink(brain, "profiles", Icons.Filled.FolderOpen,
-                        tr("Профили проектов", "Project profiles"),
-                        tr("Папки, модели и разрешения", "Folders, models and permissions"))
-                    ToolLink(brain, "linux", Icons.Filled.Terminal, "Linux",
-                        if (brain.linux.installed) tr("Открыть терминал Alpine", "Open the Alpine terminal")
-                        else tr("Установить среду Alpine", "Install the Alpine environment"))
+    var query by rememberSaveable { mutableStateOf("") }
+    val destinations = listOf(
+        Destination("planner", tr("План проекта", "Project plan"), Icons.Filled.AutoAwesome, Color(0xFFFFCF57)),
+        Destination("profiles", tr("Проекты", "Projects"), Icons.Filled.Folder, Color(0xFF2BC5EE)),
+        Destination("git", "Git", Icons.Filled.AccountTree, Color(0xFF83A5FF)),
+        Destination("tools", tr("Скиллы и MCP", "Skills and MCP"), Icons.Filled.Extension, Color(0xFF5FD5C2)),
+        Destination("preview", tr("Предпросмотр", "Preview"), Icons.Filled.Language, Color(0xFF57BEF9)),
+        Destination("linux", "Linux", Icons.Filled.Terminal, Color(0xFFB88CFF)),
+        Destination("custom-api", tr("Свои API", "Custom APIs"), Icons.Filled.Hub, Color(0xFFBA89FB)),
+        Destination("settings", tr("Настроить", "Customize"), Icons.Filled.Tune, Color(0xFFBF89FF)),
+    ) + if (brain.open != null) listOf(Destination("changes", tr("Изменения", "Changes"), Icons.Filled.Description, Color(0xFF86DBB1))) else emptyList()
+    Page(tr("Ещё", "More"), back) { modifier ->
+        Column(modifier.padding(horizontal = 16.dp)) {
+            LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                items(destinations.filter { it.title.contains(query.trim(), true) }, key = { it.route }) { item ->
+                    Surface(onClick = { brain.screens.add(item.route) }, shape = RoundedCornerShape(30.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 132.dp)) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                            Text(item.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 26.dp))
+                            Icon(item.icon, null, Modifier.size(30.dp), tint = item.color)
+                        }
+                    }
+                }
+                if (destinations.none { it.title.contains(query.trim(), true) }) item(span = { GridItemSpan(2) }) {
+                    Text(tr("Ничего не найдено", "No results"), Modifier.padding(24.dp))
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            OutlinedTextField(query, { query = it }, placeholder = { Text(tr("Поиск", "Search")) }, singleLine = true,
+                leadingIcon = { Icon(Icons.Filled.Search, null) }, shape = RoundedCornerShape(50),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer))
         }
-    }
-}
-
-@Composable
-private fun WorkspaceLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 7.dp, top = 17.dp, bottom = 1.dp))
-}
-
-@Composable
-private fun ToolLink(brain: Brain, route: String, icon: ImageVector, title: String, detail: String) {
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.985f else 1f, tween(130), label = "tool press")
-    Row(
-        Modifier.fillMaxWidth().graphicsLayer { scaleX = scale; scaleY = scale }
-            .graphitePanel(RoundedCornerShape(19.dp))
-            .clickable(interactionSource = interactions, indication = null) { brain.screens.add(route) }
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            Text(detail, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
     }
 }

@@ -42,6 +42,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.platform.LocalDensity
@@ -219,16 +221,15 @@ private fun Root(brain: Brain) {
 @Composable
 private fun BottomTabs(top: String?, historyVisible: Boolean, navigate: (String?) -> Unit) {
     val destinations = listOf(
-        Triple(null, tr("Чат", "Chat"), Icons.Filled.ChatBubble),
-        Triple("workspace", tr("Инструменты", "Tools"), Icons.Filled.Build),
+        Triple(null, tr("Главная", "Home"), Icons.Filled.Home),
+        Triple("workspace", tr("Ещё", "More"), Icons.Filled.GridView),
         Triple("settings", tr("Настройки", "Settings"), Icons.Filled.Settings),
     )
     Surface(
         modifier = Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 7.dp)
             .fillMaxWidth().alpha(if (historyVisible) 0f else 1f),
         shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = Color.Black,
     ) {
         Row(Modifier.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for ((route, label, icon) in destinations) {
@@ -258,25 +259,22 @@ private fun BottomTab(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(140), label = "tab press")
     val background by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f) else Color.Transparent,
+        if (selected) MaterialTheme.colorScheme.surfaceContainerLow else Color.Transparent,
         tween(180), label = "tab background",
     )
     val foreground by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         tween(180), label = "tab color",
     )
     Column(
         modifier.height(58.dp).graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(17.dp))
+            .clip(RoundedCornerShape(32.dp))
             .background(background)
             .selectable(selected = selected, enabled = enabled, role = Role.Tab,
                 interactionSource = interaction, indication = null, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, Modifier.size(21.dp), tint = foreground)
-        Text(label, color = foreground, fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1)
+        Icon(icon, label, Modifier.size(26.dp), tint = foreground)
     }
 }

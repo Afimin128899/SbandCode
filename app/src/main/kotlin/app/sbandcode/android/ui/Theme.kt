@@ -16,19 +16,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val Graphite = darkColorScheme(
-    primary = Color(0xFF91BFFF), onPrimary = Color(0xFF08182D),
+    primary = Color(0xFF36BAF3), onPrimary = Color(0xFF001822),
     primaryContainer = Color(0xFF253A59), onPrimaryContainer = Color(0xFFE2EDFF),
     secondary = Color(0xFFD5DBE5), onSecondary = Color(0xFF1E2530),
     secondaryContainer = Color(0xFF29313E), onSecondaryContainer = Color(0xFFE4EAF4),
     tertiary = Color(0xFFC4CEDC), onTertiary = Color(0xFF202A39),
     tertiaryContainer = Color(0xFF303845), onTertiaryContainer = Color(0xFFE8EDF5),
-    background = Color(0xFF0B0C0F), onBackground = Color(0xFFF2F3F6),
-    surface = Color(0xFF0B0C0F), onSurface = Color(0xFFF2F3F6),
+    background = Color.Black, onBackground = Color(0xFFF5F5F5),
+    surface = Color.Black, onSurface = Color(0xFFF5F5F5),
     surfaceVariant = Color(0xFF292C32), onSurfaceVariant = Color(0xFFA9AFB9),
-    surfaceContainerLowest = Color(0xFF08090B), surfaceContainerLow = Color(0xFF14161A),
-    surfaceContainer = Color(0xFF1B1D22), surfaceContainerHigh = Color(0xFF24272E),
+    surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF202020),
+    surfaceContainer = Color(0xFF303030), surfaceContainerHigh = Color(0xFF303030),
     surfaceContainerHighest = Color(0xFF30343C),
-    outline = Color(0xFF858D99), outlineVariant = Color(0xFF343842),
+    outline = Color(0xFF919191), outlineVariant = Color(0xFF494949),
     inverseSurface = Color(0xFFE5E8EE), inverseOnSurface = Color(0xFF171A20),
     inversePrimary = Color(0xFF405F88), surfaceTint = Color(0xFF91BFFF),
     error = Color(0xFFFFB4AE), onError = Color(0xFF3D0B08),
@@ -57,5 +57,5 @@ fun SbandTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = Graphite, typography = SbandTypography, shapes = SbandShapes, content = content)
 }
 
-fun Modifier.graphitePanel(shape: RoundedCornerShape = RoundedCornerShape(18.dp)): Modifier = clip(shape)
-    .background(Color(0xFF17191E))
+fun Modifier.graphitePanel(shape: RoundedCornerShape = RoundedCornerShape(30.dp)): Modifier = clip(shape)
+    .background(Color(0xFF303030)).border(1.dp, Color(0xFF494949), shape)

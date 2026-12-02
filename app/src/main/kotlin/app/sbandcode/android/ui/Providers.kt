@@ -84,13 +84,19 @@ import org.json.JSONObject
 @Composable
 fun Page(title: String, back: () -> Unit, actions: @Composable () -> Unit = {}, content: @Composable (Modifier) -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-            navigationIcon = { IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Назад", "Back")) } },
+        androidx.compose.material3.CenterAlignedTopAppBar(
+            title = { Text(title, style = MaterialTheme.typography.titleMedium) },
+            navigationIcon = {
+                Surface(onClick = back, shape = androidx.compose.foundation.shape.CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.padding(start = 12.dp).size(46.dp)) {
+                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Назад", "Back"))
+                    }
+                }
+            },
             actions = { actions() },
             colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
         )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
         content(Modifier.weight(1f).fillMaxWidth())
     }
 }

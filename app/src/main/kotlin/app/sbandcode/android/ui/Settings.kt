@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -117,12 +118,28 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
         context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
     }
+    var query by rememberSaveable { mutableStateOf("") }
     Page(tr("Настройки", "Settings"), back) { mod ->
-        Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding()
-            .padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(mod.imePadding()) {
+        if (query.isNotBlank()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val matches = listOf(
+                "custom-api" to tr("Свой API и модели", "Custom API and models"),
+                "providers" to tr("Провайдеры", "Providers"),
+                "github" to "GitHub",
+                "limits" to tr("Лимиты и использование", "Limits and usage"),
+                "local" to tr("Локальные модели", "Local models"),
+                "config" to tr("Конфигурация OpenCode", "OpenCode configuration"),
+            ).filter { it.second.contains(query.trim(), true) }
+            if (matches.isEmpty()) Text(tr("Ничего не найдено", "No results"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for ((route, label) in matches) Column(Modifier.graphitePanel()) {
+                SettingsLink(Icons.Filled.Tune, label, "") { brain.screens.add(route) }
+            }
+        } else Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
+            .padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Spacer(Modifier.height(8.dp))
             SettingsLabel(tr("МОДЕЛИ И ПОДКЛЮЧЕНИЕ", "MODELS AND CONNECTIONS"))
-            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp))) {
+            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(32.dp))) {
                 SettingsLink(Icons.Filled.Tune, tr("Свой API и модели", "Custom API and models"),
                     tr("Адрес сервера, ключ и список моделей", "Server URL, key and model list")) {
                     brain.screens.add("custom-api")
@@ -135,7 +152,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             }
 
             SettingsLabel(tr("АККАУНТЫ", "ACCOUNTS"))
-            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp))) {
+            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(32.dp))) {
                 SettingsLink(Icons.Filled.AccountCircle, "GitHub",
                     tr("Войти один раз и отправлять ветки", "Sign in once to push branches")) {
                     brain.screens.add("github")
@@ -144,7 +161,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
 
             SettingsLabel(tr("ПРИЛОЖЕНИЕ", "APP"))
             var folders by remember { mutableStateOf(false) }
-            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(19.dp))) {
+            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(32.dp))) {
                 SettingsLink(Icons.Filled.FolderOpen, tr("Папка новых чатов", "New chat folder"),
                     brain.folderLabel(brain.folder().absolutePath)) { folders = true }
                 SettingsDivider()
@@ -220,6 +237,11 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
         }
+        OutlinedTextField(query, { query = it }, singleLine = true,
+            placeholder = { Text(tr("Поиск в настройках", "Search settings")) },
+            shape = RoundedCornerShape(50), leadingIcon = { Icon(Icons.Filled.Search, null) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp))
+        }
     }
 
     if (wipe) AlertDialog(
@@ -240,21 +262,20 @@ private fun SettingsLabel(text: String) {
 
 @Composable
 private fun SettingsDivider() {
-    Spacer(Modifier.fillMaxWidth().padding(start = 72.dp, end = 16.dp).height(1.dp)
+    Spacer(Modifier.fillMaxWidth().height(1.dp)
         .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)))
 }
 
 @Composable
 private fun SettingsLink(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick)
-        .padding(horizontal = 14.dp, vertical = 13.dp),
+        .padding(horizontal = 18.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(25.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(detail, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

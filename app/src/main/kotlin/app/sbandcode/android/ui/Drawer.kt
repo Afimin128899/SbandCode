@@ -27,6 +27,9 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -102,8 +105,8 @@ fun Drawer(brain: Brain, close: () -> Unit) {
     val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) { brain.importSession(uri); close() }
     }
-    ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(0.9f).widthIn(max = 340.dp)) {
+    ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier.fillMaxWidth(0.94f).widthIn(max = 420.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 22.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Logo(42)
@@ -114,15 +117,24 @@ fun Drawer(brain: Brain, close: () -> Unit) {
             }
             IconButton(close) { Icon(Icons.Filled.Close, tr("Закрыть историю", "Close history")) }
         }
+        NavigationDrawerItem(label = { Text(tr("Главная", "Home"), style = MaterialTheme.typography.titleLarge) },
+            icon = { Icon(Icons.Filled.Home, null) }, selected = false,
+            onClick = { brain.screens.clear(); close() })
+        NavigationDrawerItem(label = { Text(tr("Ещё", "More"), style = MaterialTheme.typography.titleLarge) },
+            icon = { Icon(Icons.Filled.GridView, null) }, selected = false,
+            onClick = { brain.screens.clear(); brain.screens.add("workspace"); close() })
+        NavigationDrawerItem(label = { Text(tr("Настройки", "Settings"), style = MaterialTheme.typography.titleLarge) },
+            icon = { Icon(Icons.Filled.Settings, null) }, selected = false,
+            onClick = { brain.screens.clear(); brain.screens.add("settings"); close() })
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
             Surface(onClick = { brain.openSession(null); close() },
-                color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(30.dp),
                 modifier = Modifier.weight(1f)) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Add, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Icon(Icons.Filled.Add, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
                     Text(tr("Новый чат", "New chat"), Modifier.padding(start = 9.dp),
-                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
             Surface(onClick = { brain.screens.add("search"); close() },
