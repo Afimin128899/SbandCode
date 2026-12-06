@@ -13,8 +13,8 @@ android {
         applicationId = "app.sbandcode.android"
         minSdk = 28
         targetSdk = 35
-        versionCode = 31
-        versionName = "0.29"
+        versionCode = 32
+        versionName = "0.30"
         ndk { abiFilters += "arm64-v8a" }
     }
 

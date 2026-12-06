@@ -2,7 +2,6 @@ package app.sbandcode.android
 
 import android.app.Application
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
@@ -47,6 +46,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -60,7 +60,7 @@ private const val CLAUDE_AGENT_ID = "claude-agent"
 class Brain(app: Application) : AndroidViewModel(app) {
     private val ctx: Application get() = getApplication()
     val engine = Engine(app)
-    val api = Api(engine)
+    val api = Api(engine, File(app.cacheDir, "inline-attachments"))
     private val steeringDelivery = SteeringDelivery(api::call)
     val linux = Linux(app, engine)
     val local = Local(app)
@@ -93,7 +93,8 @@ class Brain(app: Application) : AndroidViewModel(app) {
     var defaultModel by mutableStateOf<String?>(null)
         private set
     val sessions = mutableStateListOf<Session>()
-    var open by mutableStateOf<String?>(null)
+    private val sessionState = app.getSharedPreferences("session-state", 0)
+    var open by mutableStateOf(sessionState.getString("open", null)?.takeIf { it.matches(Regex("ses_[a-zA-Z0-9_-]+")) })
         private set
     var messages by mutableStateOf<List<Message>>(emptyList())
         private set
@@ -295,6 +296,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
         eventJob?.cancel()
         eventJob = viewModelScope.launch { listen() }
         refreshAll()
+        guard { recoverPendingSend() }
     }
 
     private fun startEngine(reset: Boolean = false) {
@@ -385,10 +387,12 @@ class Brain(app: Application) : AndroidViewModel(app) {
 
     private suspend fun messagePage(id: String, cursor: String? = null): JSONObject {
         val order = if (cursor == null) "&order=desc" else "&cursor=" + Api.enc(cursor)
-        return api.get("/api/session/${Api.enc(id)}/message?limit=200$order")
+        return api.history("/api/session/${Api.enc(id)}/message?limit=200$order")
     }
 
-    private suspend fun loadMessages(id: String) {
+    private val messageLoad = Mutex()
+
+    private suspend fun loadMessages(id: String) = messageLoad.withLock {
         val focus = focusedMessage
         val raw = mutableListOf<JSONObject>()
         var cursor: String? = null
@@ -400,7 +404,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
         } while (focus != null && raw.none { it.str("id") == focus } && cursor != null && cursors.add(cursor))
         val list = withContext(Dispatchers.IO) { raw.distinctBy { it.str("id") }.mapNotNull { Message.from(it, ::attachment) }.reversed() }
         // Accepted steering input may still be in the engine inbox while a model step is streaming.
-        val inbox = try { api.get("/api/session/${Api.enc(id)}/inbox").optJSONArray("data").objects() }
+        val inbox = try { api.history("/api/session/${Api.enc(id)}/inbox").optJSONArray("data").objects() }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { null }
         if (inbox != null) {
@@ -421,6 +425,10 @@ class Brain(app: Application) : AndroidViewModel(app) {
     private fun attachment(message: String, index: Int, f: JSONObject): String? {
         f.optJSONObject("source")?.str("uri")?.let(Uri::parse)?.takeIf { it.scheme == "file" }
             ?.path?.let { if (File(it).exists()) return it }
+        f.str("_localAttachment")?.let { path ->
+            val file = File(path)
+            if (file.isFile && file.canonicalFile.parentFile == File(ctx.cacheDir, "inline-attachments").canonicalFile) return path
+        }
         val data = f.str("data") ?: return null
         val name = safeFileName(f.str("name") ?: if (f.str("mime")?.startsWith("image/") == true) "image.jpg" else "attachment")
         val out = File(ctx.cacheDir, "attachments/${safeFileName(message)}_$index/$name")
@@ -497,6 +505,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
         val sid = data.str("sessionID")
         if (sid in temporarySessions) return
         when {
+            type == "sbandcode.history.refresh" -> { soonMessages(); soonSessions() }
             type == "session.text.delta" || type == "session.reasoning.delta" -> {
                 if (sid != null) retries.remove(sid)
                 if (sid != open) return
@@ -735,6 +744,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
 
     fun openSession(id: String?) {
         open = id
+        sessionState.edit().putString("open", id).apply()
         focusedMessage = null
         messages = emptyList()
         live.clear()
@@ -761,6 +771,14 @@ class Brain(app: Application) : AndroidViewModel(app) {
             return
         }
         val m = currentModel() ?: return
+        val key = "msg_" + UUID.randomUUID()
+        val pending = jsonOf("session" to destination, "key" to key, "text" to text, "files" to JSONArray(pictures))
+        // A crash between clearing the composer and HTTP admission must not lose the message.
+        if (!sessionState.edit().putString("pending-send", pending.toString()).commit()) {
+            shared = text to pictures
+            notice = tr("Не удалось сохранить сообщение. Оно возвращено в черновик.", "Could not save the message. It was restored to the draft.")
+            return
+        }
         viewModelScope.launch {
             guard {
                 var id = destination
@@ -775,12 +793,16 @@ class Brain(app: Application) : AndroidViewModel(app) {
                             "location" to jsonOf("directory" to dir.absolutePath),
                         )).getJSONObject("data").getString("id")
                         open = id
+                        sessionState.edit().putString("open", id).apply()
+                        pending.put("session", id)
+                        check(sessionState.edit().putString("pending-send", pending.toString()).commit())
                         messages = emptyList()
                         live.clear()
                     } else if (session(id)?.model != m.ref || session(id)?.variant.orEmpty() != effectiveVariantOf(m)) {
                         api.post("/api/session/$id/model", jsonOf("model" to ref(m)))
                     }
-                    prompt(id, text, pictures, captureCheckpoint = true)
+                    prompt(id, text, pictures, key = key, captureCheckpoint = true)
+                    clearPendingSend(key)
                 } catch (e: LocalConnectionError) {
                     if (open == id) shared = text to pictures
                     throw e
@@ -792,6 +814,34 @@ class Brain(app: Application) : AndroidViewModel(app) {
                 loadMessages(id)
             }
         }
+    }
+
+    private fun clearPendingSend(key: String) {
+        val saved = sessionState.getString("pending-send", null)?.let(::JSONObject) ?: return
+        if (saved.str("key") == key) sessionState.edit().remove("pending-send").commit()
+    }
+
+    private suspend fun recoverPendingSend() {
+        val saved = sessionState.getString("pending-send", null)?.let(::JSONObject) ?: return
+        val key = saved.str("key") ?: return
+        val id = saved.str("session")
+        val target = id?.takeIf { candidate -> sessions.any { it.id == candidate } }
+        if (target != null && wasAdmitted(target, key)) { clearPendingSend(key); return }
+        // Reconcile by stable ID first. Never automatically repeat a tool-running request.
+        if (open != target) openSession(target)
+        val text = saved.optString("text")
+        val files = saved.optJSONArray("files").strings().filter { File(it).isFile }
+        val existing = draft(target)
+        val body = if (existing.first.trim() == text.trim()) existing.first
+            else listOf(existing.first, text).filter { it.isNotBlank() }.joinToString("\n\n")
+        val paths = (existing.second + files).distinct()
+        val draftKey = target ?: "new:" + folder().absolutePath
+        // Make recovery itself durable before removing the pending record.
+        check(chatDrafts.edit().putString(draftKey, jsonOf("text" to body, "files" to JSONArray(paths)).toString()).commit())
+        shared = text to files
+        notice = tr("Неотправленное сообщение восстановлено. Проверьте черновик и отправьте снова.",
+            "An unsent message was recovered. Review the draft and send it again.")
+        clearPendingSend(key)
     }
 
     private fun sendNextFollowUp(id: String) {
@@ -899,7 +949,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
         val id = open ?: return
         if (!ready || isRunning(id)) return
         val tail = messages.lastOrNull() ?: return
-        if (tail.role != "idle" || tail.outcome != "failed") return
+        if (tail.role != "idle" || tail.outcome !in setOf("failed", "interrupted")) return
         val key = "msg_" + UUID.nameUUIDFromBytes("sbandcode-continue:$id:${tail.id}".toByteArray(Charsets.UTF_8))
         viewModelScope.launch {
             guard {
@@ -1409,6 +1459,8 @@ class Brain(app: Application) : AndroidViewModel(app) {
     suspend fun importSharedFile(uri: Uri): String? = withContext(Dispatchers.IO) {
         runCatching {
             require(uri.scheme == "content")
+            // The document picker also accepts photos. Always apply the same image memory budget.
+            if (ctx.contentResolver.getType(uri)?.startsWith("image/") == true) return@withContext importPicture(uri)
             val name = safeFileName(ctx.contentResolver.query(
                 uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null,
             )?.use { if (it.moveToFirst()) it.getString(0) else null }.orEmpty())
@@ -1439,27 +1491,50 @@ class Brain(app: Application) : AndroidViewModel(app) {
 
     // ---- pictures ----
 
-    /** Copies a picture into the app, no bigger than models look at anyway. */
+    private val pictureImport = Mutex()
+
+    /** One decode at a time, bounded dimensions/encoded size, with native pixels released immediately. */
     suspend fun importPicture(uri: Uri): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            val bitmap = if (Build.VERSION.SDK_INT >= 28) {
-                ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
-                    val side = maxOf(info.size.width, info.size.height)
-                    if (side > 1568) {
-                        val k = 1568f / side
-                        d.setTargetSize((info.size.width * k).toInt(), (info.size.height * k).toInt())
+        pictureImport.withLock {
+            var bitmap: Bitmap? = null
+            var out: File? = null
+            try {
+                bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
+                    val side = maxOf(info.size.width, info.size.height).coerceAtLeast(1)
+                    if (side > 1536) {
+                        val k = 1536f / side
+                        d.setTargetSize((info.size.width * k).toInt().coerceAtLeast(1), (info.size.height * k).toInt().coerceAtLeast(1))
                     }
                     d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    d.memorySizePolicy = ImageDecoder.MEMORY_POLICY_LOW_RAM
                 }
-            } else {
-                val raw = ctx.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it) }
-                val side = maxOf(raw.width, raw.height)
-                if (side > 1568) Bitmap.createScaledBitmap(raw, raw.width * 1568 / side, raw.height * 1568 / side, true) else raw
+                val dir = File(ctx.filesDir, "media").apply { mkdirs() }
+                out = File(dir, UUID.randomUUID().toString() + ".jpg")
+                var quality = 88
+                while (true) {
+                    out.outputStream().use { check(bitmap!!.compress(Bitmap.CompressFormat.JPEG, quality, it)) }
+                    if (out.length() <= 768 * 1024) break
+                    if (quality > 64) quality -= 12
+                    else {
+                        val old = bitmap!!
+                        bitmap = Bitmap.createScaledBitmap(old, (old.width * 0.8f).toInt().coerceAtLeast(1),
+                            (old.height * 0.8f).toInt().coerceAtLeast(1), true)
+                        if (bitmap !== old) old.recycle()
+                    }
+                }
+                out.absolutePath
+            } catch (e: CancellationException) {
+                out?.delete()
+                throw e
+            } catch (_: Exception) {
+                out?.delete()
+                null
+            } catch (_: OutOfMemoryError) {
+                out?.delete()
+                null
+            } finally {
+                bitmap?.recycle()
             }
-            val dir = File(ctx.filesDir, "media").apply { mkdirs() }
-            val out = File(dir, UUID.randomUUID().toString() + ".jpg")
-            out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-            out.absolutePath
-        }.getOrNull()
+        }
     }
 }

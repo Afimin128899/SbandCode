@@ -21,6 +21,18 @@ import app.sbandcode.android.ui.MainActivity
 class EngineService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        // Android 15 limits dataSync services. Missing this callback makes the app crash.
+        on = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        on = false
+        super.onDestroy()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(
@@ -45,8 +57,7 @@ class EngineService : Service() {
 
         fun start(context: Context) {
             if (on) return
-            on = true
-            runCatching { context.startForegroundService(Intent(context, EngineService::class.java)) }
+            on = runCatching { context.startForegroundService(Intent(context, EngineService::class.java)) }.isSuccess
         }
 
         fun stop(context: Context) {

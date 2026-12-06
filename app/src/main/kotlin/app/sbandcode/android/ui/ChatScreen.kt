@@ -1,6 +1,5 @@
 package app.sbandcode.android.ui
 
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,6 +43,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -117,6 +117,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -176,6 +177,30 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
     var editing by remember(id) { mutableStateOf<Message?>(null) }
     var editedText by remember(id) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    var importing by remember { mutableStateOf(false) }
+    var importProgress by remember { mutableStateOf(0 to 0) }
+    var attachmentMenu by remember { mutableStateOf(false) }
+    fun importAttachments(uris: List<android.net.Uri>, photos: Boolean) {
+        if (importing || uris.isEmpty()) return
+        importing = true
+        val selected = uris.take((24 - pictures.size).coerceAtLeast(0))
+        importProgress = 0 to selected.size
+        scope.launch {
+            var failed = 0
+            try {
+                for ((index, uri) in selected.withIndex()) {
+                    val path = if (photos) brain.importPicture(uri) else brain.importSharedFile(uri)
+                    if (path == null) failed++ else pictures.add(path)
+                    // Persist each finished photo so a restart never loses the whole batch.
+                    brain.saveDraft(draftKey, text, pictures.toList())
+                    importProgress = index + 1 to selected.size
+                }
+                if (failed > 0 || selected.size < uris.size) brain.notice = tr(
+                    "Добавлено: ${selected.size - failed}. Не удалось: $failed. До 24 вложений в сообщении; файлы до 25 МБ.",
+                    "Added: ${selected.size - failed}. Failed: $failed. Up to 24 attachments per message; files up to 25 MB.")
+            } finally { importing = false }
+        }
+    }
     val latestTurn = brain.messages.lastOrNull { it.role == "idle" }?.id
     var changedFiles by remember(id) { mutableStateOf<List<String>>(emptyList()) }
     LaunchedEffect(id, latestTurn, running) {
@@ -187,12 +212,12 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
 
     LaunchedEffect(brain.shared) {
         val s = brain.shared ?: return@LaunchedEffect
-        text = listOf(text, s.first).filter { it.isNotBlank() }.joinToString("\n")
-        pictures.addAll(s.second)
+        if (text.trim() != s.first.trim()) text = listOf(text, s.first).filter { it.isNotBlank() }.joinToString("\n")
+        pictures.addAll(s.second.filterNot { it in pictures })
         brain.shared = null
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().softBackdrop((picker || showQueue || attachmentMenu) && !running && !importing)) {
         TopAppBar(
             navigationIcon = {
                 Surface(onClick = openDrawer, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer,
@@ -299,8 +324,13 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                                         if (running) null else { { brain.continueResponse() } },
                                     )
                                     m.error != null -> ErrorCard(m.error)
-                                    m.outcome == "interrupted" -> Text(tr("Остановлено", "Stopped"),
-                                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                                    m.outcome == "interrupted" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(tr("Задача прервана", "Task interrupted"), Modifier.weight(1f),
+                                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                                        if (!running && m == shown.lastOrNull()) FilledTonalButton({ brain.continueResponse() }) {
+                                            Text(tr("Продолжить", "Continue"))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -339,6 +369,10 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
             editing = editing,
             cancelEdit = { editing = null; editedText = "" },
             running = running,
+            importing = importing,
+            importProgress = importProgress,
+            extras = attachmentMenu,
+            onExtras = { attachmentMenu = it },
             openTemplates = { showTemplates = true },
             plan = if (editing == null && !running && text.isNotBlank() && model != null && brain.ready && !planning) ({
                 val task = text
@@ -356,13 +390,8 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                     }
                 }
             }) else null,
-            onPick = { uris -> scope.launch { for (u in uris) brain.importPicture(u)?.let { pictures += it } } },
-            onFiles = { uris -> scope.launch {
-                val files = uris.mapNotNull { brain.importSharedFile(it) }
-                pictures.addAll(files)
-                if (files.size != uris.size) brain.notice = tr("Некоторые файлы не удалось добавить. Максимум 25 МБ на файл.",
-                    "Some files could not be added. The limit is 25 MB per file.")
-            } },
+            onPick = { importAttachments(it, true) },
+            onFiles = { importAttachments(it, false) },
             send = {
                 val e = editing
                 if (e != null) {
@@ -649,16 +678,9 @@ private fun WelcomeSuggestions(brain: Brain, onSuggestion: (String) -> Unit) {
 @Composable
 fun Thumb(path: String, size: Int, modifier: Modifier = Modifier) {
     var bitmap by remember(path, size) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(path, size) {
-        bitmap = withContext(Dispatchers.IO) {
-            runCatching {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(path, bounds)
-                var sample = 1
-                while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size * 3) sample *= 2
-                BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
-            }.getOrNull()
-        }
+    val pixels = with(LocalDensity.current) { size.dp.roundToPx() }
+    LaunchedEffect(path, pixels) {
+        bitmap = PhotoThumbnails.load(path, pixels)?.asImageBitmap()
     }
     Box(modifier.size(size.dp).clip(RoundedCornerShape(14.dp))) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.fillMaxSize()) {}
@@ -682,11 +704,12 @@ private fun UserBubble(m: Message, onEdit: () -> Unit, onFork: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val pictures = m.files
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-        if (pictures.isNotEmpty()) Row(
+        if (pictures.isNotEmpty()) LazyRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(bottom = 6.dp).horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+            reverseLayout = true,
         ) {
-            for (p in pictures) Attachment(p, 120)
+            items(pictures.asReversed()) { p -> Attachment(p, 120) }
         }
         if (m.text.isEmpty() && pictures.isNotEmpty()) {
             TextButton(onFork) { Text(tr("Ветка отсюда", "Fork from here")) }
@@ -1026,6 +1049,10 @@ private fun Composer(
     editing: Message?,
     cancelEdit: () -> Unit,
     running: Boolean,
+    importing: Boolean,
+    importProgress: Pair<Int, Int>,
+    extras: Boolean,
+    onExtras: (Boolean) -> Unit,
     openTemplates: () -> Unit,
     plan: (() -> Unit)?,
     onPick: (List<android.net.Uri>) -> Unit,
@@ -1034,13 +1061,12 @@ private fun Composer(
     stop: () -> Unit,
 ) {
     val model = brain.currentModel()
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(6)) { onPick(it) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(24)) { onPick(it) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { onFiles(it) }
     val hasAttachments = editing?.files?.isNotEmpty() ?: pictures.isNotEmpty()
     val skillCommand = editing == null && brain.isSkillCommand(text)
-    val canSend = if (skillCommand) !brain.installingSkill
-        else brain.ready && model != null && (text.isNotBlank() || hasAttachments)
-    var extras by remember { mutableStateOf(false) }
+    val canSend = !importing && (if (skillCommand) !brain.installingSkill
+        else brain.ready && model != null && (text.isNotBlank() || hasAttachments))
     Surface(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding()
             .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
@@ -1057,15 +1083,26 @@ private fun Composer(
                     IconButton(cancelEdit, Modifier.size(48.dp)) { Icon(Icons.Filled.Close, tr("Отмена", "Cancel"), Modifier.size(18.dp)) }
                 }
             }
-            if (editing == null && pictures.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(8.dp),
+            if (importing || pictures.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (importing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Text(if (importing) tr("Добавляем · ${importProgress.first}/${importProgress.second}", "Adding · ${importProgress.first}/${importProgress.second}")
+                    else tr("Вложения · ${pictures.size}", "Attachments · ${pictures.size}"),
+                    Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (editing == null && pictures.isNotEmpty()) LazyRow(Modifier.fillMaxWidth().padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (p in pictures.toList()) Box {
-                    Attachment(p, 64)
-                    Surface(color = Color.Black.copy(alpha = 0.55f), shape = CircleShape,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).size(20.dp).clip(CircleShape).clickable { pictures.remove(p) }) {
-                        Icon(Icons.Filled.Close, null, tint = Color.White, modifier = Modifier.padding(3.dp))
+                items(pictures.toList()) { p -> Box {
+                    Attachment(p, 80)
+                    IconButton(onClick = { pictures.remove(p) }, enabled = !importing,
+                        modifier = Modifier.align(Alignment.TopEnd).size(48.dp)) {
+                        Surface(color = Color.Black.copy(alpha = 0.7f), shape = CircleShape) {
+                            Icon(Icons.Filled.Close, tr("Убрать вложение", "Remove attachment"), tint = Color.White,
+                                modifier = Modifier.padding(5.dp).size(16.dp))
+                        }
                     }
-                }
+                } }
             }
             TextField(
                 value = text, onValueChange = onText,
@@ -1073,7 +1110,7 @@ private fun Composer(
                     color = MaterialTheme.colorScheme.onSurfaceVariant) },
                 minLines = 1, maxLines = 6,
                 leadingIcon = {
-                    IconButton({ extras = true }) { Icon(Icons.Filled.Add, tr("Вложения и параметры", "Attachments and options")) }
+                    IconButton({ onExtras(true) }, enabled = !importing) { Icon(Icons.Filled.Add, tr("Вложения и параметры", "Attachments and options")) }
                 },
                 trailingIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1094,7 +1131,7 @@ private fun Composer(
         }
     }
     if (extras) ModalBottomSheet(
-        onDismissRequest = { extras = false },
+        onDismissRequest = { onExtras(false) },
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -1110,18 +1147,18 @@ private fun Composer(
                     Text(tr("Файлы, проект и режим ответа", "Files, project and response mode"),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton({ extras = false }) { Icon(Icons.Filled.Close, tr("Закрыть", "Close")) }
+                IconButton({ onExtras(false) }) { Icon(Icons.Filled.Close, tr("Закрыть", "Close")) }
             }
             if (editing == null) {
                 val actions = listOfNotNull(
                     SheetAction(Icons.Filled.AttachFile, tr("Файлы", "Files")) {
-                        extras = false; files.launch(arrayOf("*/*"))
+                        onExtras(false); files.launch(arrayOf("*/*"))
                     },
                     SheetAction(Icons.Filled.AddPhotoAlternate, tr("Фото", "Photos"), enabled = model?.images == true) {
-                        extras = false; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        onExtras(false); pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
                     SheetAction(Icons.Filled.Description, tr("План", "Plan")) {
-                        extras = false; brain.screens.add("planner")
+                        onExtras(false); brain.screens.add("planner")
                     },
                 )
                 Text(tr("ДЕЙСТВИЯ", "ACTIONS"), style = MaterialTheme.typography.labelSmall,
@@ -1139,8 +1176,8 @@ private fun Composer(
                     FolderChip(brain)
                 }
                 ExpandableSection(tr("Другие действия", "More actions")) {
-                    TextButton({ extras = false; openTemplates() }) { Text(tr("Шаблоны проекта", "Project templates")) }
-                    if (plan != null) TextButton({ extras = false; plan() }) { Text(tr("План для этого сообщения", "Plan for this message")) }
+                    TextButton({ onExtras(false); openTemplates() }) { Text(tr("Шаблоны проекта", "Project templates")) }
+                    if (plan != null) TextButton({ onExtras(false); plan() }) { Text(tr("План для этого сообщения", "Plan for this message")) }
                 }
             }
             if (model != null) ResponseModes(brain, model, enabled = !running)

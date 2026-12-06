@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.content.ComponentCallbacks2
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -114,6 +115,11 @@ class MainActivity : ComponentActivity() {
         take(intent)
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) PhotoThumbnails.trim()
+    }
+
     private fun take(intent: Intent?) {
         if (intent?.action == ChatNotifications.OPEN_CHAT) {
             val id = intent.data?.lastPathSegment?.takeIf { it.matches(Regex("ses_[a-zA-Z0-9_-]+")) } ?: return
@@ -163,7 +169,7 @@ private fun Root(brain: Brain) {
         gesturesEnabled = top == null || historyVisible,
         drawerContent = { Drawer(brain) { scope.launch { drawer.close() } } },
     ) {
-        Column(Modifier.fillMaxSize().imePadding()) {
+        Column(Modifier.fillMaxSize().imePadding().softBackdrop(historyVisible)) {
             Box(Modifier.weight(1f).then(
                 if (showTabs) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier,
             )) {

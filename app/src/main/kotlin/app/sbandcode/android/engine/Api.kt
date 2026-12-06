@@ -7,10 +7,11 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.io.IOException
+import java.io.File
 import java.net.URLEncoder
 
 /** opencode's HTTP API, as its own desktop app uses it. */
-class Api(private val engine: Engine) {
+class Api(private val engine: Engine, private val attachmentCache: File) {
     private fun open(path: String): HttpURLConnection {
         val c = engine.connection(path)
         c.connectTimeout = 5_000
@@ -18,7 +19,10 @@ class Api(private val engine: Engine) {
         return c
     }
 
-    suspend fun call(method: String, path: String, body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun call(method: String, path: String, body: JSONObject? = null): JSONObject = request(method, path, body,
+        history = method == "GET" && path.substringBefore('?').matches(Regex("/api/session/[^/]+/(message(/[^/]+)?|inbox)")))
+
+    private suspend fun request(method: String, path: String, body: JSONObject? = null, history: Boolean = false): JSONObject = withContext(Dispatchers.IO) {
         val c = open(path)
         try {
             // Android's HttpURLConnection is OkHttp underneath and takes PATCH, unlike the JDK's.
@@ -34,6 +38,9 @@ class Api(private val engine: Engine) {
             }
             if (body != null) c.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = c.responseCode
+            if (history && code in 200..299) {
+                return@withContext c.inputStream.reader(Charsets.UTF_8).use { AttachmentResponse(attachmentCache).read(it) }
+            }
             val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (code !in 200..299) {
                 val o = runCatching { JSONObject(text) }.getOrNull()
@@ -46,6 +53,7 @@ class Api(private val engine: Engine) {
     }
 
     suspend fun get(path: String) = call("GET", path)
+    suspend fun history(path: String) = request("GET", path, history = true)
     suspend fun post(path: String, body: JSONObject = JSONObject()) = call("POST", path, body)
     suspend fun delete(path: String) = call("DELETE", path)
 
@@ -56,21 +64,8 @@ class Api(private val engine: Engine) {
         c.setRequestProperty("Accept", "text/event-stream")
         try {
             if (c.responseCode != 200) throw ApiError(c.responseCode, "events: HTTP ${c.responseCode}")
-            val data = StringBuilder()
             c.inputStream.bufferedReader().use { r ->
-                while (true) {
-                    val line = r.readLine() ?: break
-                    when {
-                        line.isEmpty() -> {
-                            if (data.isNotEmpty()) runCatching { JSONObject(data.toString()) }.getOrNull()?.let(on)
-                            data.clear()
-                        }
-                        line.startsWith("data:") -> {
-                            if (data.isNotEmpty()) data.append('\n')
-                            data.append(line.substring(5).removePrefix(" "))
-                        }
-                    }
-                }
+                ChatEvents.read(r, on)
             }
         } finally {
             c.disconnect()
