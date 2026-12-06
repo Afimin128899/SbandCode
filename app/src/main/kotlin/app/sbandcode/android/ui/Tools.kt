@@ -42,6 +42,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -141,7 +142,8 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Spacer(Modifier.height(8.dp))
-            TabRow(tab) {
+            TabRow(tab, containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                contentColor = MaterialTheme.colorScheme.onSurface, divider = {}) {
                 Tab(tab == 0, { tab = 0 }, text = { Text(tr("Скиллы", "Skills")) })
                 Tab(tab == 1, { tab = 1 }, text = { Text("MCP") })
             }
@@ -238,20 +240,27 @@ fun ToolsScreen(brain: Brain, back: () -> Unit) {
                 val mcp = servers
                 if (mcp != null && mcp.isEmpty()) Text(tr("MCP-серверов пока нет", "No MCP servers yet"), color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-                for (m in mcp.orEmpty()) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    val name = m.str("name") ?: "?"
-                    Column(Modifier.weight(1f)) {
-                        Text(m.str("title") ?: name, style = MaterialTheme.typography.bodyLarge)
-                        Text(statusOf(m), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    m.str("integrationID")?.let { id ->
-                        if (statusOf(m) == tr("нужен вход", "needs sign-in")) TextButton({ brain.screens.add("provider:$id") }) {
-                            Text(tr("Войти", "Sign in"))
+                for (m in mcp.orEmpty()) Surface(color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 9.dp, bottom = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        val name = m.str("name") ?: "?"
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Code, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                         }
+                        Column(Modifier.weight(1f).padding(start = 11.dp)) {
+                            Text(m.str("title") ?: name, style = MaterialTheme.typography.titleSmall)
+                            Text(statusOf(m), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        m.str("integrationID")?.let { id ->
+                            if (statusOf(m) == tr("нужен вход", "needs sign-in")) TextButton({ brain.screens.add("provider:$id") }) {
+                                Text(tr("Войти", "Sign in"))
+                            }
+                        }
+                        IconButton({ deleting = name to true }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete"), tint = MaterialTheme.colorScheme.error) }
                     }
-                    IconButton({ deleting = name to true }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete"), tint = MaterialTheme.colorScheme.error) }
                 }
                 FilledTonalButton({ adding = true }, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {

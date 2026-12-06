@@ -48,6 +48,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -150,6 +151,17 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
         } else Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Spacer(Modifier.height(8.dp))
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Logo(48)
+                    Column(Modifier.padding(start = 14.dp).weight(1f)) {
+                        Text(tr("Настроить SbandCode", "Customize SbandCode"), style = MaterialTheme.typography.titleLarge)
+                        Text(tr("Модели, подключение и поведение агента", "Models, connections and agent behavior"),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
             SettingsLabel(tr("МОДЕЛИ И ПОДКЛЮЧЕНИЕ", "MODELS AND CONNECTIONS"))
             Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(32.dp))) {
                 SettingsLink(Icons.Filled.Tune, tr("Свой API и модели", "Custom API and models"),
@@ -282,8 +294,9 @@ private fun SettingsLink(icon: ImageVector, title: String, detail: String, onCli
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick)
         .padding(horizontal = 18.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(25.dp))
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)

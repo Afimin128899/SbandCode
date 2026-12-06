@@ -1,7 +1,11 @@
 package app.sbandcode.android.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -11,6 +15,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.sbandcode.android.Brain
 import app.sbandcode.android.tr
 import kotlinx.coroutines.CancellationException
@@ -77,25 +82,48 @@ fun PlannerScreen(brain: Brain, back: () -> Unit) {
     Page(tr("План проекта", "Project plan"), back) { modifier ->
         Column(modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            WorkspaceIntro(tr("От идеи к плану", "From idea to plan"),
-                tr("Опишите задачу. ИИ уточнит детали и поможет составить план. Выполнение не запускается.",
-                    "Describe a task. AI clarifies details and helps draft a plan. It will not execute it."))
-            Text(brain.folderLabel(directory.absolutePath), style = MaterialTheme.typography.labelMedium)
-            MidnightTextField(idea, { idea = it }, label = { Text(tr("Идея и пожелания", "Idea and goals")) },
-                minLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth())
+            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(tr("ПЛАНИРОВЩИК", "PLANNER"), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary, letterSpacing = 1.4.sp)
+                    Text(tr("От идеи к понятному плану", "Turn an idea into a clear plan"), style = MaterialTheme.typography.headlineSmall)
+                    Text(tr("ИИ задаёт короткие вопросы и готовит черновик. Выполнение не запускается.",
+                        "AI asks short questions and prepares a draft. Nothing is executed."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f))
+                    Text(brain.folderLabel(directory.absolutePath), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.65f))
+                }
+            }
+            Column(Modifier.sbandCard(RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(tr("Идея проекта", "Project idea"), style = MaterialTheme.typography.titleMedium)
+                MidnightTextField(idea, { idea = it }, placeholder = { Text(tr("Что нужно создать или изменить?", "What should be built or changed?")) },
+                    minLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth())
             FilledTonalButton({
                 idea = brain.messages.filter { it.role == "user" || it.role == "assistant" }
                     .takeLast(12).joinToString("\n\n") { "${it.role}: ${it.text}" }.takeLast(12000)
-            }, enabled = !busy && brain.messages.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text(tr("Взять за основу текущий чат", "Use current chat")) }
-            if (questions.isNotBlank()) {
-                Text(questions, style = MaterialTheme.typography.bodyLarge)
-                MidnightTextField(answers, { answers = it }, label = { Text(tr("Ответы на вопросы", "Your answers")) },
-                    minLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth())
+            }, enabled = !busy && brain.messages.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text(tr("Взять контекст из текущего чата", "Use the current chat")) }
+            }
+            AnimatedVisibility(questions.isNotBlank(), enter = fadeIn(), exit = fadeOut()) {
+                Column(Modifier.sbandCard(RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(tr("Нужно уточнить", "A few details"), style = MaterialTheme.typography.titleMedium)
+                    Text(questions, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MidnightTextField(answers, { answers = it }, placeholder = { Text(tr("Ответьте по пунктам", "Answer point by point")) },
+                        minLines = 3, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                }
             }
             if (result.isBlank()) Button({ generate("create") }, enabled = canGenerate && (questions.isBlank() || answers.isNotBlank()), modifier = Modifier.fillMaxWidth()) {
                 Text(if (busy) tr("Составляем план…", "Drafting plan…") else tr("Составить", "Create plan"))
             }
-            if (result.isNotBlank()) {
+            AnimatedVisibility(result.isNotBlank(), enter = fadeIn(), exit = fadeOut()) {
+                Column(Modifier.sbandCard(RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(tr("Черновик плана", "Plan draft"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(50)) {
+                        Text(tr("Не выполнен", "Not executed"), Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
                 if (editing) MidnightTextField(result, { result = it }, label = { Text(tr("План", "Plan")) },
                     minLines = 8, maxLines = 20, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 else androidx.compose.foundation.text.selection.SelectionContainer { Markdown(result) }
@@ -106,15 +134,18 @@ fun PlannerScreen(brain: Brain, back: () -> Unit) {
                 MidnightTextField(refinement, { refinement = it }, label = { Text(tr("Что дополнить?", "What should we add?")) },
                     minLines = 2, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 Button({ generate("add") }, enabled = canGenerate && proposal.isBlank(), modifier = Modifier.fillMaxWidth()) {
-                    Text(if (mode == "add") tr("Дополняем план…", "Refining plan…") else tr("Дополнить", "Refine"))
+                    Text(if (mode == "add") tr("Дополняем план…", "Adding to plan…") else tr("Предложить дополнение", "Suggest an addition"))
+                }
                 }
             }
-            if (proposal.isNotBlank()) Column(Modifier.graphitePanel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(tr("Предложения ИИ · ещё не применены", "AI suggestions · not applied"), style = MaterialTheme.typography.titleMedium)
+            if (proposal.isNotBlank()) Column(Modifier.sbandCard(RoundedCornerShape(24.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(tr("Предложения ИИ", "AI suggestions"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Они не изменят план, пока вы не подтвердите.", "Nothing changes until you confirm."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Markdown(proposal)
                 Button({ result = result + "\n\n" + proposal; proposal = ""; refinement = "" },
-                    enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("Подтвердить и добавить", "Confirm and append")) }
-                TextButton({ proposal = "" }, enabled = !busy) { Text(tr("Отклонить", "Discard")) }
+                    enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("Добавить в план", "Add to plan")) }
+                TextButton({ proposal = "" }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("Отклонить предложение", "Discard suggestion")) }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             error?.let {
