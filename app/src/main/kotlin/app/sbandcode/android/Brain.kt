@@ -40,6 +40,9 @@ import app.sbandcode.android.engine.SkillPackage
 import app.sbandcode.android.engine.Local
 import app.sbandcode.android.engine.EngineService
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -764,18 +767,25 @@ class Brain(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun send(text: String, pictures: List<String>) {
+    fun send(text: String, pictures: List<String>) = startSend(text, pictures, null)
+
+    private fun startSend(text: String, pictures: List<String>, admission: CompletableDeferred<Pair<String,String>>?) {
         val destination = open
         if (destination != null && (isRunning(destination) || followUpCount(destination) > 0)) {
+            if (admission != null) {
+                admission.completeExceptionally(IllegalStateException("Дождитесь ответа в чате"))
+                return
+            }
             if (!enqueueFollowUp(destination, text, pictures)) shared = text to pictures
             return
         }
-        val m = currentModel() ?: return
+        val m = currentModel() ?: run { admission?.completeExceptionally(IllegalStateException("Выберите модель")); return }
         val key = "msg_" + UUID.randomUUID()
         val pending = jsonOf("session" to destination, "key" to key, "text" to text, "files" to JSONArray(pictures))
         // A crash between clearing the composer and HTTP admission must not lose the message.
         if (!sessionState.edit().putString("pending-send", pending.toString()).commit()) {
             shared = text to pictures
+            admission?.completeExceptionally(IllegalStateException("Проверьте черновик"))
             notice = tr("Не удалось сохранить сообщение. Оно возвращено в черновик.", "Could not save the message. It was restored to the draft.")
             return
         }
@@ -802,6 +812,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
                         api.post("/api/session/$id/model", jsonOf("model" to ref(m)))
                     }
                     prompt(id, text, pictures, key = key, captureCheckpoint = true)
+                    admission?.complete(id to key)
                     clearPendingSend(key)
                 } catch (e: LocalConnectionError) {
                     if (open == id) shared = text to pictures
@@ -813,6 +824,9 @@ class Brain(app: Application) : AndroidViewModel(app) {
                 loadSessions()
                 loadMessages(id)
             }
+        }.invokeOnCompletion {
+            if (admission != null && !admission.isCompleted)
+                admission.completeExceptionally(IllegalStateException("Проверьте отправку в чате"))
         }
     }
 
@@ -1416,9 +1430,36 @@ class Brain(app: Application) : AndroidViewModel(app) {
                 paths.joinToString("\n") + "\n\n" + patch.take(12_000), "SbandCode commit draft")
             .lineSequence().first { it.isNotBlank() }.trim('"', '`').take(120)
 
-    suspend fun voiceReply(dialog: String) = askForDraft(folder(), "chat",
-        "Respond briefly in the speaker's language for audio playback. No tools.\n" + dialog,
-        "Voice", JSONArray().put(jsonOf("action" to "*", "resource" to "*", "effect" to "deny")))
+    suspend fun speechKey(): String? {
+        val providers = readConfig().optJSONObject("providers") ?: return null
+        for (slot in 0..9) {
+            val api = CustomApi.from(providers.optJSONObject(CustomApi.slotId(slot)))
+            if (api.address.trim().trimEnd('/') == "https://api.openai.com/v1" && api.key.isNotBlank())
+                return api.key
+        }
+        return null
+    }
+
+    suspend fun voiceReply(phrase: String, accepted: () -> Unit): String {
+        val admission = CompletableDeferred<Pair<String,String>>()
+        startSend(phrase, emptyList(), admission)
+        val (id, key) = admission.await()
+        accepted()
+        return snapshotFlow {
+            check(open == id && ready) { "Откройте чат для продолжения" }
+            check(asks.none { it.session == id } && forms.isEmpty()) { "В чате требуется ваш ответ" }
+            val list = messages
+            val index = list.indexOfLast { it.id == key }
+            if (index < 0 || isRunning(id)) return@snapshotFlow null
+            val turn = list.drop(index + 1).takeWhile { it.role != "user" }
+            val end = turn.firstOrNull { it.role == "idle" }
+            check(end?.error == null && end?.outcome !in setOf("failed", "interrupted")) { "Ответ прерван. Проверьте чат" }
+            val last = turn.lastOrNull { it.role == "assistant" }
+            if (end == null && last?.done != true) return@snapshotFlow null
+            last?.parts?.filterIsInstance<Part.Text>()?.joinToString("\n") { it.text }?.trim()
+                ?.takeIf { it.isNotBlank() } ?: error("В чате нет текста для озвучивания")
+        }.first { it != null }!!
+    }
 
     private suspend fun askForDraft(
         directory: File, agent: String, text: String, title: String, permissions: JSONArray? = null,

@@ -60,7 +60,10 @@ fun VoiceCall(brain: Brain, back: () -> Unit) {
     var turn by remember { mutableIntStateOf(0) }
     var speaker by remember { mutableStateOf<TextToSpeech?>(null) }
     var ready by remember { mutableStateOf(false) }
-    var history by remember { mutableStateOf("") }
+    var cloud by remember { mutableStateOf(false) }
+    var available by remember { mutableStateOf(false) }
+    LaunchedEffect(brain) { available = runCatching { brain.speechKey() != null }.getOrDefault(false) }
+    val busy = brain.open?.let { brain.isRunning(it) } == true
     fun pause(reason: String) {
         active = false
         turn++
@@ -89,6 +92,7 @@ fun VoiceCall(brain: Brain, back: () -> Unit) {
     }
     LaunchedEffect(active, turn) {
         if (!active) return@LaunchedEffect
+        if (busy) return@LaunchedEffect pause("Дождитесь ответа в чате")
         val current = turn
         val recognizer = runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
             ?: return@LaunchedEffect pause("Распознавание речи недоступно")
@@ -131,15 +135,23 @@ fun VoiceCall(brain: Brain, back: () -> Unit) {
             runCatching { context.startActivity(command) }.onFailure { status = "Нет подходящего приложения" }
             return@LaunchedEffect
         }
-        status = "Думаю…"
+        status = "Отправляю в чат…"
         answer = ""
         try {
-            val reply = brain.voiceReply(history + "\nUser: " + phrase)
+            val reply = withTimeoutOrNull(240000) {
+                brain.voiceReply(phrase) { status = "В чате · жду ответ…" }
+            } ?: return@LaunchedEffect pause("Проверьте ответ в чате")
             ensureActive()
             if (!active || current != turn) return@LaunchedEffect
             answer = reply
-            history = (history + "\nUser: " + phrase + "\nAssistant: " + reply).takeLast(12000)
             status = "Отвечаю…"
+            if (cloud) {
+                val key = brain.speechKey() ?: error("Проверьте подключение OpenAI")
+                for (chunk in reply.chunked(1800)) speakCloud(context, key, chunk)
+                ensureActive()
+                if (active && current == turn) turn++
+                return@LaunchedEffect
+            }
             val tts = speaker ?: error("Нет синтеза речи")
             val done = CompletableDeferred<Boolean>()
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -151,9 +163,10 @@ fun VoiceCall(brain: Brain, back: () -> Unit) {
             if (withTimeoutOrNull(180000) { done.await() } == true && active && turn == current) turn++
             else pause("Озвучивание остановлено")
         } catch (e: CancellationException) { throw e }
-        catch (_: Exception) { pause(if (answer.isBlank()) "Проверьте модель и соединение" else "Не удалось озвучить ответ") }
+        catch (e: Exception) { pause(if (answer.isBlank()) (e as? IllegalStateException)?.message ?: "Проверьте чат"
+            else "Ответ в чате. Проверьте голос и доступ к API") }
     }
-    Page("Голосовой разговор", back) { mod ->
+    Page("Звонок в чате", back) { mod ->
         Column(mod.navigationBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
@@ -162,16 +175,28 @@ fun VoiceCall(brain: Brain, back: () -> Unit) {
                 Text(status, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 if (phrase.isNotEmpty()) Text(phrase, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (answer.isNotEmpty()) Text(answer)
-                if (!active) Text("Распознавание речи выполняет служба Android. Текст вопроса получает выбранная модель. Разговор хранится до выхода.", style = MaterialTheme.typography.bodySmall)
+                if (!active) {
+                    Text("После паузы каждая фраза автоматически отправляется в этот чат. Действуют разрешения выбранного агента. Речь распознаёт служба Android.", style = MaterialTheme.typography.bodySmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Голос OpenAI · Coral", Modifier.weight(1f))
+                        Switch(cloud, { cloud = it }, enabled = available)
+                    }
+                    Text(when {
+                        !available -> "Сейчас голос Android. Для Coral добавьте https://api.openai.com/v1 с ключом в «Свои API»."
+                        cloud -> "Текст ответов передаётся OpenAI для синтеза речи. Тарификация API."
+                        else -> "Голос Android. При включении Coral ответы отправляются OpenAI за плату по тарифу API."
+                    }, style = MaterialTheme.typography.bodySmall)
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 FilledIconButton({
-                    if (active) pause("На паузе")
+                    if (active && status == "Отвечаю…") { speaker?.stop(); turn++ }
+                    else if (active) pause("На паузе")
                     else if (!SpeechRecognizer.isRecognitionAvailable(context)) status = "Установите службу распознавания речи"
                     else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) active = true
                     else permission.launch(Manifest.permission.RECORD_AUDIO)
-                }, Modifier.size(64.dp), enabled = active || (ready && brain.ready && brain.currentModel() != null)) {
-                    Icon(if (active) Icons.Filled.MicOff else Icons.Filled.Mic, if (active) "Пауза" else "Начать")
+                }, Modifier.size(64.dp), enabled = active || ((ready || cloud) && !busy && brain.ready && brain.currentModel() != null)) {
+                    Icon(if (active && status != "Отвечаю…") Icons.Filled.MicOff else Icons.Filled.Mic, if (status == "Отвечаю…") "Перебить" else if (active) "Пауза" else "Начать")
                 }
                 FilledIconButton({ pause("Завершено"); back() }, Modifier.size(64.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
@@ -180,4 +205,38 @@ fun VoiceCall(brain: Brain, back: () -> Unit) {
             }
         }
     }
+}
+
+private suspend fun speakCloud(context: android.content.Context, key: String, text: String) {
+    val file = java.io.File.createTempFile("voice-", ".mp3", context.cacheDir)
+    try {
+        withContext(Dispatchers.IO) {
+            val http = java.net.URL("https://api.openai.com/v1/audio/speech").openConnection() as javax.net.ssl.HttpsURLConnection
+            try {
+                http.instanceFollowRedirects = false
+                http.connectTimeout = 10000
+                http.readTimeout = 45000
+                http.requestMethod = "POST"
+                http.doOutput = true
+                http.setRequestProperty("Authorization", "Bearer $key")
+                http.setRequestProperty("Content-Type", "application/json")
+                val body = org.json.JSONObject().put("model", "gpt-4o-mini-tts").put("voice", "coral")
+                    .put("input", text).put("instructions", "Speak warmly and conversationally, at a natural pace.")
+                http.outputStream.use { it.write(body.toString().toByteArray()) }
+                check(http.responseCode == 200)
+                http.inputStream.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+            } finally { http.disconnect() }
+        }
+        currentCoroutineContext().ensureActive()
+        val player = android.media.MediaPlayer()
+        try {
+            val done = CompletableDeferred<Boolean>()
+            player.setOnCompletionListener { done.complete(true) }
+            player.setOnErrorListener { _, _, _ -> done.complete(false); true }
+            player.setOnPreparedListener { it.start() }
+            player.setDataSource(file.absolutePath)
+            player.prepareAsync()
+            check(withTimeoutOrNull(300000) { done.await() } == true)
+        } finally { player.release() }
+    } finally { file.delete() }
 }
