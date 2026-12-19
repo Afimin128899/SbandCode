@@ -41,19 +41,6 @@ the same models answered without one, so it seems to be counted by IP address.
 </details>
 
 <details>
-<summary><b>Claude on your Pro or Max plan</b></summary>
-
-This is opencode's own Claude Agent provider, which works through the official
-Claude Code. Anthropic publishes no build for Android, so the app downloads the
-Linux one from npm when you ask (about 145 MB) and runs it through musl's loader.
-It isn't in the apk and it isn't changed.
-
-You sign in to Claude Code itself: a link, a code, done. opencode and the app
-never see the token. A free Claude account won't work, because Claude Code isn't
-available on the free plan.
-</details>
-
-<details>
 <summary><b>An agent that can do things</b></summary>
 
 The model reads and writes files and runs commands, and you can follow each step.
@@ -99,9 +86,7 @@ in `AGENTS.md`. They are kept where opencode keeps them.
 <details>
 <summary><b>Limits</b></summary>
 
-Your Claude plan's windows, asked of Claude Code itself with no model call, and
-the OpenCode Go allowance with Zen budgets. opencode shows those two only when
-you sign in with an OpenCode account, not with a key alone.
+OpenCode Go allowance and Zen budgets are available after signing in with an OpenCode account.
 </details>
 
 <details>
@@ -117,20 +102,17 @@ Any chat can be saved to a file in opencode's own transfer format and loaded bac
 |---|---|
 | `app/` | the Android app: Kotlin and Compose, Material 3 |
 | `engine/build-engine.sh` | opencode 2.2.5 from source, on the official Bun for Android |
-| `engine/build-loader.sh` | musl's loader from Alpine and the wrapper for Claude Code |
 | `engine/build-linux.sh` | proot (Termux's fork) and the wrapper for Alpine |
 | `engine/build-llama.sh` | llama.cpp's server, in two builds picked by the phone's processor |
 | `assets/`, `art/` | the banner, the logo, and the scripts that draw them |
 
 The programs live in `jniLibs` under library names because that is the one place
-Android lets an app run programs from. Claude Code, Alpine and the models are not
-in the apk: the app downloads them from their own sources when you ask.
+Android lets an app run programs from. The app downloads Alpine and local models when you ask.
 
 ## Building it yourself
 
 ```sh
 engine/build-engine.sh
-engine/build-loader.sh
 engine/build-linux.sh
 engine/build-llama.sh
 SIGNER=/path/to/uber-apk-signer.jar ./build.sh

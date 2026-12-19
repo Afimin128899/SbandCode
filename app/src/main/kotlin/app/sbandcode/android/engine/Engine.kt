@@ -37,7 +37,7 @@ class Engine(private val context: Context) {
     val running get() = process?.isAlive == true
     private val tmp get() = File(context.cacheDir, "tmp")
 
-    /** More environment for opencode and what it runs (Claude Code's paths). */
+    /** Extra environment for the engine and its child processes. */
     var extraEnv: () -> Map<String, String> = { emptyMap() }
     var beforeStart: () -> Unit = {}
 

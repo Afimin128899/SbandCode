@@ -19,8 +19,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,7 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,7 +71,7 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
         running = true
         log += "$ $cmd\n"
         scope.launch {
-            val out = runCatching { linux.run(cmd, brain.claude.dns()) }.getOrElse { it.message ?: it.toString() }
+            val out = runCatching { linux.run(cmd) }.getOrElse { it.message ?: it.toString() }
             log = (log + out + "\n\n").takeLast(20_000)
             running = false
         }
@@ -77,10 +79,23 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
 
     Page("Linux", back) { mod ->
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tr("Alpine Linux внутри приложения, как в Termux. Модель запускает в нём свои команды и сама ставит что нужно через apk: python, node, git, компиляторы. Ваши папки видны по тем же путям.",
-                "Alpine Linux inside the app, as in Termux. The model runs its commands there and installs what it needs with apk: python, node, git, compilers. Your folders keep the same paths."),
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ExpandableSection(tr("Установка и состояние Linux", "Linux installation and status")) {
+            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(22.dp)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Filled.Terminal, null, tint = MaterialTheme.colorScheme.primary)
+                    Text(tr("Среда разработки", "Development environment"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                }
+                Text(tr("Команды агента и ваша консоль в отдельной среде. Можно ставить Python, Node, Git и другие пакеты.",
+                    "A separate environment for agent commands and your console. Install Python, Node, Git and other packages."),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                Text(if (installed) tr("УСТАНОВЛЕН · ${linux.version.orEmpty()}", "INSTALLED · ${linux.version.orEmpty()}")
+                    else tr("НЕ УСТАНОВЛЕН · около 4 МБ", "NOT INSTALLED · about 4 MB"),
+                    color = if (installed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall)
+            }
+            }
 
             if (!installed) {
                 val p = progress
@@ -100,15 +115,15 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                         }.onFailure { problem = it.message ?: it.toString() }
                         progress = null
                     }
-                }) {
-                    Icon(Icons.Outlined.Download, null, Modifier.size(18.dp))
-                    Text(tr("Установить Alpine Linux (около 4 МБ)", "Install Alpine Linux (about 4 MB)"), Modifier.padding(start = 8.dp))
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Download, null, Modifier.size(18.dp))
+                    Text(tr("Установить Linux", "Install Linux"), Modifier.padding(start = 8.dp))
                 }
             } else {
-                Row(Modifier.fillMaxWidth().clickable {
+                Row(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(18.dp)).clickable {
                     brain.update { it.copy(linux = !it.linux) }
                     brain.restart()
-                }, verticalAlignment = Alignment.CenterVertically) {
+                }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("Команды модели в Linux", "Model's commands in Linux"))
                         Text("Alpine ${linux.version.orEmpty()}", style = MaterialTheme.typography.bodySmall,
@@ -121,28 +136,33 @@ fun LinuxScreen(brain: Brain, back: () -> Unit) {
                 Text(tr("Каждая команда запускается отдельно в папке приложения. Например: apk add python3",
                     "Each command runs on its own in the app folder. For example: apk add python3"),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (log.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(12.dp),
+                if (log.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()) {
                     SelectionContainer {
                         Text(log.trimEnd(), fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp,
                             modifier = Modifier.padding(12.dp).horizontalScroll(rememberScrollState()))
                     }
                 }
-                OutlinedTextField(command, { command = it }, singleLine = true,
+                MidnightTextField(command, { command = it }, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     placeholder = { Text("apk add python3") },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { run(command); command = "" }),
                     trailingIcon = {
                         if (running) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else IconButton({ run(command); command = "" }) { Icon(Icons.AutoMirrored.Outlined.Send, null) }
+                        else IconButton({ run(command); command = "" }) { Icon(Icons.AutoMirrored.Filled.Send, null) }
                     },
                     modifier = Modifier.fillMaxWidth())
+                Button({ run(command); command = "" }, enabled = !running && command.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                    Text(if (running) tr("Выполняется…", "Running…") else tr("Запустить", "Run"))
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ run("cat /etc/alpine-release; uname -m; apk --version") }, enabled = !running) {
+                    FilledTonalButton({ run("cat /etc/alpine-release; uname -m; apk --version") }, enabled = !running) {
                         Text(tr("Проверить", "Check"))
                     }
-                    TextButton({ removing = true }) { Text(tr("Удалить Linux", "Remove Linux")) }
+                }
+                ExpandableSection(tr("Управление установкой", "Manage installation")) {
+                    TextButton({ removing = true }, enabled = !running) { Text(tr("Удалить Linux", "Remove Linux"), color = MaterialTheme.colorScheme.error) }
                 }
             }
             problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

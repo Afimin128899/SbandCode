@@ -1,6 +1,8 @@
 package app.sbandcode.android.engine
 
 import android.content.Context
+import android.net.ConnectivityManager
+import java.net.Inet4Address
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -50,10 +52,18 @@ class Linux(private val context: Context, private val engine: Engine) {
         return bin
     }
 
-    /** Alpine has no idea of Android's DNS; it gets the phone's servers, as Claude Code does. */
-    fun writeResolv(servers: String) {
+    /** Alpine gets the active Android network's DNS servers, including those from a VPN. */
+    fun writeResolv() {
         if (!installed) return
-        runCatching { File(rootfs, "etc/resolv.conf").apply { delete() }.writeText(servers) }
+        val servers = runCatching {
+            val manager = context.getSystemService(ConnectivityManager::class.java)
+            manager.getLinkProperties(manager.activeNetwork)?.dnsServers.orEmpty()
+                .sortedBy { if (it is Inet4Address) 0 else 1 }
+                .mapNotNull { it.hostAddress?.substringBefore('%') }
+        }.getOrDefault(emptyList())
+        val config = (servers + listOf("1.1.1.1", "8.8.8.8")).distinct().take(3)
+            .joinToString("") { "nameserver $it\n" }
+        runCatching { File(rootfs, "etc/resolv.conf").apply { delete() }.writeText(config) }
     }
 
     /** Downloads the newest minirootfs of the pinned Alpine branch and unpacks it with Android's own tar. */
@@ -107,8 +117,8 @@ class Linux(private val context: Context, private val engine: Engine) {
     }
 
     /** Runs one command inside, the way opencode will, and returns what it printed. */
-    suspend fun run(command: String, servers: String): String = withContext(Dispatchers.IO) {
-        writeResolv(servers)
+    suspend fun run(command: String): String = withContext(Dispatchers.IO) {
+        writeResolv()
         val pb = ProcessBuilder("$libs/liblinux.so", "-c", command).directory(engine.workspace).redirectErrorStream(true)
         pb.environment().putAll(engine.baseEnv() + env(true))
         val p = pb.start()

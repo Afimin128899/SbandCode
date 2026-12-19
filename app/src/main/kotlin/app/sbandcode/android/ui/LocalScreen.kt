@@ -15,18 +15,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -101,23 +103,40 @@ fun LocalScreen(brain: Brain, back: () -> Unit) {
 
     Page(tr("Модели на телефоне", "Models on the phone"), back) { mod ->
         Column(mod.verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(tr("Работают без интернета и бесплатно, прямо на процессоре телефона. Они заметно медленнее и слабее облачных. Памяти в телефоне: ${"%.0f".format(ram)} ГБ, модель должна быть заметно меньше.",
-                "They work offline and for free, right on the phone's processor. They are much slower and weaker than cloud ones. This phone has ${"%.0f".format(ram)} GB of memory; a model should be well under that."),
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(tr("Свободно: ${gb(free)}", "Free space: ${gb(free)}"))
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(22.dp)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Filled.Memory, null, tint = MaterialTheme.colorScheme.primary)
+                    Text(tr("Работают прямо на телефоне", "Run on your phone"), style = MaterialTheme.typography.titleMedium)
+                }
+                Text(tr("Без интернета и оплаты. Скорость и качество зависят от мощности телефона.",
+                    "No internet or subscription needed. Speed and quality depend on your phone."),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Filled.Storage, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Память ${"%.0f".format(ram)} ГБ  ·  Свободно ${gb(free)}",
+                        "RAM ${"%.0f".format(ram)} GB  ·  Free storage ${gb(free)}"),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             brain.localError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
-            Row(Modifier.fillMaxWidth().clickable { pictures = !pictures }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { pictures = !pictures }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(pictures, { pictures = it })
-                Text(tr("Скачивать и чтение картинок (ещё около 1 ГБ)", "Also download picture reading (about 1 GB more)"))
+                Column {
+                    Text(tr("Понимание изображений", "Image understanding"), style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Дополнительная загрузка около 1 ГБ", "Additional download of about 1 GB"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
 
             for (o in Local.OFFERS) {
                 val have = o.id in installed
                 val p = progress[o.id]
-                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(20.dp)).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(o.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -125,30 +144,39 @@ fun LocalScreen(brain: Brain, back: () -> Unit) {
                                     (if (have && local.sees(o.id)) tr(" · видит картинки", " · sees pictures") else ""),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            when {
-                                p != null -> TextButton({ jobs[o.id]?.cancel() }) { Text(tr("Пауза", "Pause")) }
-                                transfers[o.id] != null -> {
-                                    TextButton({ download = o.id to transfers.getValue(o.id) }) {
-                                        Text(tr("Продолжить", "Resume"))
-                                    }
-                                    IconButton({ remove = o.id }) { Icon(Icons.Outlined.Delete, tr("Удалить", "Delete")) }
-                                }
-                                have -> {
-                                    Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
-                                    IconButton({ remove = o.id }) { Icon(Icons.Outlined.Delete, tr("Удалить", "Delete")) }
-                                }
-                                else -> IconButton({
-                                    download = o.id to (listOf(Local.url(o.repo, o.file)) + if (pictures && o.vision) listOf(Local.url(o.repo, o.mmproj)) else emptyList())
-                                }) { Icon(Icons.Outlined.Download, tr("Скачать", "Download")) }
-                            }
+                            if (have) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
                         }
                         if (p != null) {
                             LinearProgressIndicator({ p }, Modifier.fillMaxWidth())
-                            Text("${(p * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            when {
+                                p != null -> {
+                                    Text("${(p * 100).toInt()}%", style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary)
+                                    TextButton({ jobs[o.id]?.cancel() }) { Text(tr("Пауза", "Pause")) }
+                                }
+                                transfers[o.id] != null -> {
+                                    TextButton({ download = o.id to transfers.getValue(o.id) }) {
+                                        Text(tr("Продолжить загрузку", "Resume download"))
+                                    }
+                                    IconButton({ remove = o.id }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete")) }
+                                }
+                                have -> {
+                                    Text(tr("Установлена", "Installed"), style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary)
+                                    IconButton({ remove = o.id }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete")) }
+                                }
+                                else -> TextButton({
+                                    download = o.id to (listOf(Local.url(o.repo, o.file)) + if (pictures && o.vision) listOf(Local.url(o.repo, o.mmproj)) else emptyList())
+                                }) {
+                                    Icon(Icons.Filled.Download, null, Modifier.size(18.dp))
+                                    Text(tr("Скачать модель", "Download model"), Modifier.padding(start = 8.dp))
+                                }
+                            }
                         }
                         if (!have && p == null && o.gb > ram * 0.6) Text(tr("Скорее всего, не поместится в память этого телефона", "Probably won't fit in this phone's memory"),
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                    }
                 }
             }
 
@@ -158,20 +186,20 @@ fun LocalScreen(brain: Brain, back: () -> Unit) {
                 for (id in own) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(id, Modifier.weight(1f))
                     Text(gb(local.size(id)), style = MaterialTheme.typography.bodySmall)
-                    IconButton({ remove = id }) { Icon(Icons.Outlined.Delete, tr("Удалить", "Delete")) }
+                    IconButton({ remove = id }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete")) }
                 }
             }
             Section(tr("Своя модель", "A model of your own"))
             Text(tr("Ссылка на файл .gguf на Hugging Face (кнопка «download» у файла).", "A link to a .gguf file on Hugging Face (the file's download button)."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedTextField(link, { link = it.trim() }, singleLine = true, placeholder = { Text("https://huggingface.co/…/model.gguf") },
+            MidnightTextField(link, { link = it.trim() }, singleLine = true, placeholder = { Text("https://huggingface.co/…/model.gguf") },
                 modifier = Modifier.fillMaxWidth())
             val linkId = link.substringAfterLast('/').substringBefore('?').removeSuffix(".gguf").lowercase().replace(Regex("[^a-z0-9._-]+"), "-")
-            OutlinedButton({
+            FilledTonalButton({
                 val fixed = link.replace("/blob/", "/resolve/")
                 download = linkId to listOf(fixed)
             }, enabled = link.startsWith("https://huggingface.co/") && link.contains(".gguf") && linkId.any(Char::isLetterOrDigit) && progress[linkId] == null && linkId !in installed && linkId !in transfers) {
-                Icon(Icons.Outlined.Download, null, Modifier.size(18.dp))
+                Icon(Icons.Filled.Download, null, Modifier.size(18.dp))
                 Text(tr("Скачать", "Download"), Modifier.padding(start = 8.dp))
             }
             val customTransfers = (transfers.keys + progress.keys).filter { key -> Local.OFFERS.none { it.id == key } }
@@ -181,7 +209,7 @@ fun LocalScreen(brain: Brain, back: () -> Unit) {
                 if (value != null) TextButton({ jobs[key]?.cancel() }) { Text(tr("Пауза", "Pause")) }
                 else {
                     TextButton({ download = key to transfers.getValue(key) }) { Text(tr("Продолжить", "Resume")) }
-                    IconButton({ remove = key }) { Icon(Icons.Outlined.Delete, tr("Удалить", "Delete")) }
+                    IconButton({ remove = key }) { Icon(Icons.Filled.Delete, tr("Удалить", "Delete")) }
                 }
             }
 
