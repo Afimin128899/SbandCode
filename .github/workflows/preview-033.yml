@@ -1,0 +1,44 @@
+name: Publish signed 0.33
+on:
+  push:
+    branches: [sbandcode/publish-033]
+    paths: [.github/workflows/preview-033.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore unchanged APK segments from 0.31
+        run: |
+          curl -fsSL --retry 3 https://media.githubusercontent.com/media/Afimin128899/SbandCode/8807885a75baccfa8d8d903835f5eab7e9183ccb/SbandCode-0.31.apk -o /tmp/base.apk
+          cat 0.33/part* > /tmp/delta
+          python3 - <<'PY'
+          with open('/tmp/base.apk','rb') as base, open('/tmp/delta','rb') as delta, open('SbandCode-0.33.apk','wb') as out:
+              for size, offset, length in [[180,180,44303880],[44,44304104,33704],[44,44337852,87472],[44,44425368,194196],[2497296,47004572,9345540],[5289,56355401,5268706],[65,61624172,5232982],[58,66857212,97661518],[55,164518785,145278],[22969,164686712,416004]]:
+                  out.write(delta.read(size))
+                  base.seek(offset)
+                  out.write(base.read(length))
+              out.write(delta.read())
+          PY
+          echo 'f6b40eef86c1f1c01914d48b367982a7fbc7abcb950637b10c0252d497cf9cb0  SbandCode-0.33.apk' | sha256sum -c -
+          unzip -tq SbandCode-0.33.apk
+          cat 0.33-preview/part* > /tmp/delta
+          python3 - <<'PY'
+          with open('/tmp/base.apk','rb') as base, open('/tmp/delta','rb') as delta, open('SbandCode-0.33-preview.apk','wb') as out:
+              for size, offset, length in [[180,180,44303880],[44,44304104,33704],[44,44337852,87472],[44,44425368,194196],[2497304,47004572,9345540],[5289,56355401,5268706],[65,61624172,5232982],[58,66857212,97661518],[55,164518785,145278]]:
+                  out.write(delta.read(size))
+                  base.seek(offset)
+                  out.write(base.read(length))
+              out.write(delta.read())
+          PY
+          echo '308827bbf875b0d05dd24f3bf215cde11beba15853bcfa309278ff6e2ace15ad  SbandCode-0.33-preview.apk' | sha256sum -c -
+          unzip -tq SbandCode-0.33-preview.apk
+      - name: Publish APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v0.33 SbandCode-0.33.apk SbandCode-0.33-preview.apk --target d2c8f52651863405c9b4c93c655b15afa7164892 --prerelease --title "SbandCode 0.33 · RHVoice" --notes "Android ARM64. Основной APK с новой отладочной подписью только для новой установки. Не удаляйте старую 0.31 с чатами! Для обновления Preview 0.32.x используйте файл с суффиксом -preview. Для офлайн-озвучки установите RHVoice и загрузите русский голос."
