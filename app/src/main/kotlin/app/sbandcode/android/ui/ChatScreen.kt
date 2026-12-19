@@ -914,41 +914,6 @@ private fun WorkStage(
 }
 
 /** What a tool did, in one line; the details open on tap. */
-private fun summary(t: Part.Tool): String {
-    val i = t.input
-    val arg = i.str("command") ?: i.str("filePath")?.substringAfterLast('/') ?: i.str("path")?.substringAfterLast('/')
-        ?: i.str("pattern") ?: i.str("url") ?: i.str("query") ?: i.str("description")
-    return if (arg != null) "${t.name}: $arg" else t.name
-}
-
-@Composable
-private fun ToolCard(t: Part.Tool) {
-    var open by remember { mutableStateOf(false) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { open = !open }) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                when (t.status) {
-                    "completed" -> Icon(Icons.Filled.TaskAlt, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                    "error" -> Icon(Icons.Filled.Error, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
-                    else -> CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                }
-                Text(summary(t), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).weight(1f))
-                Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            AnimatedVisibility(open) {
-                val body = listOfNotNull(t.input.toString(2).takeIf { t.input.length() > 0 }, t.error, t.output.ifBlank { null })
-                    .joinToString("\n\n")
-                Text(body.take(6000), fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()))
-            }
-        }
-    }
-}
-
 private fun isVerification(tool: Part.Tool): Boolean {
     val command = tool.input.str("command").orEmpty()
     return Regex("""(?i)(?:^|\s)(?:pytest|cargo test|go test|npm test|pnpm test|yarn test|lintDebug|testDebugUnitTest)(?=\s|$)""")
@@ -956,35 +921,74 @@ private fun isVerification(tool: Part.Tool): Boolean {
 }
 
 @Composable
+private fun toolLabel(t: Part.Tool): String {
+    val i = t.input
+    val arg = i.str("command") ?: i.str("filePath")?.substringAfterLast('/') ?: i.str("path")?.substringAfterLast('/')
+        ?: i.str("pattern") ?: i.str("url") ?: i.str("query") ?: i.str("description")
+    val name = if (isVerification(t)) tr("Проверка", "Verification") else when (t.name.lowercase()) {
+        "execute", "shell", "bash" -> tr("Команда", "Command")
+        "read" -> tr("Чтение", "Read")
+        "edit" -> tr("Правка", "Edit")
+        "write" -> tr("Запись", "Write")
+        "grep", "glob" -> tr("Поиск", "Search")
+        else -> t.name
+    }
+    return if (arg.isNullOrBlank()) name else "$name · $arg"
+}
+
+private val Part.Tool.failed get() = status == "failed" || status == "error"
+
+@Composable
+private fun ToolRow(label: String, failed: Boolean, busy: Boolean, open: Boolean, toggle: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = toggle)
+        .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        when {
+            failed -> Icon(Icons.Filled.Error, tr("Ошибка", "Failed"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
+            busy -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            else -> Icon(Icons.Filled.TaskAlt, tr("Готово", "Done"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            if (open) tr("Свернуть", "Collapse") else tr("Подробнее", "Details"),
+            Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ToolDetails(t: Part.Tool) {
+    var open by remember { mutableStateOf(false) }
+    ToolRow(toolLabel(t), t.failed, t.status != "completed", open) { open = !open }
+    AnimatedVisibility(open) {
+        val body = listOfNotNull(t.name, t.error, t.input.toString(2).takeIf { t.input.length() > 0 },
+            t.output.ifBlank { null }).joinToString("\n\n")
+        SelectionContainer {
+            Text(body.take(6000), fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp).horizontalScroll(rememberScrollState()))
+        }
+    }
+}
+
+@Composable
 private fun ToolRun(tools: List<Part.Tool>) {
     if (tools.isEmpty()) return
-    val failed = tools.any { it.status == "error" || it.status == "failed" }
-    val active = tools.any { it.status != "completed" && it.status != "error" && it.status != "failed" }
-    val title = when {
-        tools.size > 1 -> tr("Действия · ${tools.size}", "Actions · ${tools.size}")
-        isVerification(tools.first()) -> tr("Проверка", "Verification")
-        else -> tr("Действие", "Action")
-    }
     var expanded by remember { mutableStateOf(false) }
-    WorkStage(title, active = active, failed = failed) {
-        if (tools.size == 1) {
-            ToolCard(tools.first())
-        } else {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { expanded = !expanded }
-                .padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(summary(tools.last()), Modifier.weight(1f), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null,
-                    Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            AnimatedVisibility(expanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    tools.forEach { ToolCard(it) }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.fillMaxWidth()) {
+            if (tools.size == 1) {
+                ToolDetails(tools.first())
+            } else {
+                val failure = tools.lastOrNull { it.failed }
+                val running = tools.lastOrNull { !it.failed && it.status != "completed" }
+                val focus = failure ?: running ?: tools.last()
+                val count = tr("Действия · ${tools.size}", "Actions · ${tools.size}")
+                ToolRow(if (expanded) count else "$count   /   ${toolLabel(focus)}",
+                    failure != null, running != null, expanded) { expanded = !expanded }
+                AnimatedVisibility(expanded) {
+                    Column { tools.forEach { ToolDetails(it) } }
                 }
-            }
-            if (!expanded && (active || failed)) {
-                ToolCard(tools.lastOrNull { it.status == "error" || it.status == "failed" } ?: tools.last())
             }
         }
     }
