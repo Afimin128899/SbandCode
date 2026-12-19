@@ -1,0 +1,33 @@
+name: Publish signed 0.32.2 preview
+on:
+  push:
+    branches: [sbandcode/publish-0322]
+    paths: [.github/workflows/preview-0322.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore unchanged APK segments from 0.31
+        run: |
+          curl -fsSL --retry 3 https://media.githubusercontent.com/media/Afimin128899/SbandCode/8807885a75baccfa8d8d903835f5eab7e9183ccb/SbandCode-0.31.apk -o /tmp/base.apk
+          cat preview-0322/part* > /tmp/delta
+          python3 - <<'PY'
+          with open('/tmp/base.apk','rb') as base, open('/tmp/delta','rb') as delta, open('SbandCode-0.32.2-preview.apk','wb') as out:
+              for size, offset, length in [[180,180,44303880],[44,44304104,33704],[44,44337852,87472],[44,44425368,194196],[2461424,47004572,9345540],[5289,56355401,5268706],[65,61624172,5232982],[58,66857212,97661518],[55,164518785,145278]]:
+                  out.write(delta.read(size))
+                  base.seek(offset)
+                  out.write(base.read(length))
+              out.write(delta.read())
+          PY
+          echo 'f9105a0350c0ff97c7dc8ad6ba9aa8f9e3cf87970dafad442e0d6a92f03da215  SbandCode-0.32.2-preview.apk' | sha256sum -c -
+          unzip -tq SbandCode-0.32.2-preview.apk
+      - name: Publish preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v0.32.2-preview SbandCode-0.32.2-preview.apk --target 10581f0602350cfaecd7101133a0e4223ef958d1 --prerelease --title "SbandCode 0.32.2 Preview" --notes "Android ARM64. Тестовая сборка с голосовым разговором в текущем чате и озвучкой OpenAI Coral по выбору. Обновляет 0.32 Preview и устанавливается отдельно от основной версии."
