@@ -48,6 +48,8 @@ fun PhoneControls() {
         dismissButton = { TextButton({ confirm = false }) { Text("Отмена") } })
 }
 
+private const val RHVOICE = "com.github.olga_yakovleva.rhvoice.android"
+
 @Composable
 fun VoiceCall(brain: Brain, back: () -> Unit) {
     val context = LocalContext.current
@@ -59,6 +61,14 @@ fun VoiceCall(brain: Brain, back: () -> Unit) {
     var answer by remember { mutableStateOf("") }
     var turn by remember { mutableIntStateOf(0) }
     var speaker by remember { mutableStateOf<TextToSpeech?>(null) }
+    val voicePrefs = remember { context.getSharedPreferences("voice", 0) }
+    var useRh by remember { mutableStateOf(voicePrefs.getBoolean("rhvoice", false)) }
+    var refresh by remember { mutableIntStateOf(0) }
+    var installed by remember { mutableStateOf(false) }
+    var choices by remember { mutableStateOf(emptyList<Voice>()) }
+    var selected by remember { mutableStateOf<Voice?>(null) }
+    var menu by remember { mutableStateOf(false) }
+    val voiceKey = if (useRh) "rh-voice" else "android-voice"
     var ready by remember { mutableStateOf(false) }
     var cloud by remember { mutableStateOf(false) }
     var available by remember { mutableStateOf(false) }
@@ -73,15 +83,41 @@ fun VoiceCall(brain: Brain, back: () -> Unit) {
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) pause("На паузе")
+            if (event == Lifecycle.Event.ON_RESUME && !active) refresh++
         }
         lifecycle.addObserver(observer)
-        val tts = TextToSpeech(context) { code -> scope.launch {
-            ready = code == TextToSpeech.SUCCESS
-            if (!ready) status = "Включите синтез речи Android"
-        } }
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    DisposableEffect(useRh, refresh) {
+        ready = false
+        selected = null
+        choices = emptyList()
+        installed = context.packageManager.queryIntentServices(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE)
+            .setPackage(RHVOICE), 0).isNotEmpty()
+        if (!installed && useRh) useRh = false
+        val init = CompletableDeferred<Int>()
+        val tts = TextToSpeech(context, { init.complete(it) }, if (useRh && installed) RHVOICE else null)
         speaker = tts
+        val job = scope.launch {
+            if (withTimeoutOrNull(10000) { init.await() } != TextToSpeech.SUCCESS) {
+                status = "Проверьте синтез речи Android"
+                return@launch
+            }
+            choices = withContext(Dispatchers.IO) {
+                runCatching { tts.voices.orEmpty().filter {
+                    it.locale.language == "ru" && !it.isNetworkConnectionRequired &&
+                        TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty()
+                }.sortedWith(compareByDescending<Voice> { it.quality }.thenBy { it.name }) }.getOrDefault(emptyList())
+            }
+            val saved = voicePrefs.getString(voiceKey, null)
+            val chosen = choices.find { it.name == saved } ?: choices.firstOrNull()
+            if (chosen != null && tts.setVoice(chosen) == TextToSpeech.SUCCESS) selected = chosen
+            ready = selected != null || !useRh
+            if (!ready) status = "Загрузите русский голос в RHVoice"
+            else if (!active && phrase.isBlank()) status = "Нажмите микрофон для начала"
+        }
         onDispose {
-            lifecycle.removeObserver(observer)
+            job.cancel()
             tts.stop()
             tts.shutdown()
         }
@@ -93,6 +129,7 @@ fun VoiceCall(brain: Brain, back: () -> Unit) {
     LaunchedEffect(active, turn) {
         if (!active) return@LaunchedEffect
         if (busy) return@LaunchedEffect pause("Дождитесь ответа в чате")
+        speaker?.stop()
         val current = turn
         val recognizer = runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
             ?: return@LaunchedEffect pause("Распознавание речи недоступно")
@@ -176,13 +213,55 @@ fun VoiceCall(brain: Brain, back: () -> Unit) {
                 if (phrase.isNotEmpty()) Text(phrase, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (answer.isNotEmpty()) Text(answer)
                 if (!active) {
+                    if (!cloud) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("RHVoice · офлайн", Modifier.weight(1f))
+                            if (installed) Switch(useRh, {
+                                useRh = it
+                                voicePrefs.edit().putBoolean("rhvoice", it).apply()
+                            }) else TextButton({
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://play.google.com/store/apps/details?id=$RHVOICE"))) }
+                                    .onFailure { status = "Откройте RHVoice в Google Play" }
+                            }) { Text("Установить") }
+                        }
+                        if (installed && useRh) TextButton({
+                            runCatching { context.startActivity(requireNotNull(context.packageManager.getLaunchIntentForPackage(RHVOICE))) }
+                                .onFailure { status = "Откройте RHVoice и загрузите русский голос" }
+                        }) { Text("Загрузить голоса в RHVoice") }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) {
+                                FilledTonalButton({ menu = true }, enabled = choices.isNotEmpty()) {
+                                    Text(selected?.name ?: "Системный голос")
+                                }
+                                DropdownMenu(menu, { menu = false }) {
+                                    choices.forEach { voice ->
+                                        DropdownMenuItem(text = { Text((if (voice == selected) "✓ " else "") + voice.name) },
+                                            onClick = {
+                                                menu = false
+                                                speaker?.stop()
+                                                if (speaker?.setVoice(voice) == TextToSpeech.SUCCESS) {
+                                                    selected = voice
+                                                    voicePrefs.edit().putString(voiceKey, voice.name).apply()
+                                                } else status = "Не удалось включить голос"
+                                            })
+                                    }
+                                }
+                            }
+                            TextButton({
+                                if (speaker?.speak("Привет! Я готов обсудить твой проект.", TextToSpeech.QUEUE_FLUSH, null, "preview") != TextToSpeech.SUCCESS)
+                                    status = "Проверьте загрузку голоса"
+                            }, enabled = ready) { Text("Послушать") }
+                        }
+                        if (selected == null && !useRh) Text("Системный голос может требовать интернет. Для офлайн-озвучки загрузите русский голос.", style = MaterialTheme.typography.bodySmall)
+                    }
                     Text("После паузы каждая фраза автоматически отправляется в этот чат. Действуют разрешения выбранного агента. Речь распознаёт служба Android.", style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Голос OpenAI · Coral", Modifier.weight(1f))
                         Switch(cloud, { cloud = it }, enabled = available)
                     }
                     Text(when {
-                        !available -> "Сейчас голос Android. Для Coral добавьте https://api.openai.com/v1 с ключом в «Свои API»."
+                        !available -> "Для Coral добавьте https://api.openai.com/v1 с ключом в «Свои API»."
                         cloud -> "Текст ответов передаётся OpenAI для синтеза речи. Тарификация API."
                         else -> "Голос Android. При включении Coral ответы отправляются OpenAI за плату по тарифу API."
                     }, style = MaterialTheme.typography.bodySmall)
