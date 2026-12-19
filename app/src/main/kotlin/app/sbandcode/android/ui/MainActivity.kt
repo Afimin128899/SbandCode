@@ -186,6 +186,7 @@ private fun Root(brain: Brain) {
                         screen == null -> saved.SaveableStateProvider("chat") {
                             ChatScreen(brain, openDrawer = { scope.launch { drawer.open() } })
                         }
+                        screen == "voice" -> VoiceCall(brain, back)
                         screen == "workspace" -> WorkspaceScreen(brain, back)
                         screen == "planner" -> PlannerScreen(brain, back)
                         screen == "custom-api" -> CustomApiScreen(brain, back)

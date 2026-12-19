@@ -1,5 +1,6 @@
 package app.sbandcode.android.ui
 
+import androidx.compose.foundation.layout.PaddingValues
 import android.Manifest
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -20,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -138,6 +140,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             for ((route, label) in matches) Column(Modifier.graphitePanel()) {
                 SettingsLink(Icons.Filled.Tune, label, "") { brain.screens.add(route) }
             }
+            if (tr("Голос и управление телефоном", "Voice and phone control").contains(query.trim(), true)) PhoneControls()
             val actions = listOf<Pair<String, () -> Unit>>(
                 tr("Уведомления", "Notifications") to { openNotifications() },
                 tr("Папка новых чатов", "New chat folder") to { folders = true },
@@ -149,21 +152,11 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 SettingsLink(Icons.Filled.Tune, label, "", action)
             }
         } else Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
-            .padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            .padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Spacer(Modifier.height(8.dp))
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Logo(48)
-                    Column(Modifier.padding(start = 14.dp).weight(1f)) {
-                        Text(tr("Настроить SbandCode", "Customize SbandCode"), style = MaterialTheme.typography.titleLarge)
-                        Text(tr("Модели, подключение и поведение агента", "Models, connections and agent behavior"),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
+            PhoneControls()
             SettingsLabel(tr("МОДЕЛИ И ПОДКЛЮЧЕНИЕ", "MODELS AND CONNECTIONS"))
-            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(32.dp))) {
+            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(20.dp))) {
                 SettingsLink(Icons.Filled.Tune, tr("Свой API и модели", "Custom API and models"),
                     tr("Адрес сервера, ключ и список моделей", "Server URL, key and model list")) {
                     brain.screens.add("custom-api")
@@ -176,7 +169,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             }
 
             SettingsLabel(tr("АККАУНТЫ", "ACCOUNTS"))
-            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(32.dp))) {
+            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(20.dp))) {
                 SettingsLink(Icons.Filled.AccountCircle, "GitHub",
                     tr("Войти один раз и отправлять ветки", "Sign in once to push branches")) {
                     brain.screens.add("github")
@@ -184,7 +177,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             }
 
             SettingsLabel(tr("ПРИЛОЖЕНИЕ", "APP"))
-            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(32.dp))) {
+            Column(Modifier.fillMaxWidth().graphitePanel(RoundedCornerShape(20.dp))) {
                 SettingsLink(Icons.Filled.FolderOpen, tr("Папка новых чатов", "New chat folder"),
                     brain.folderLabel(brain.folder().absolutePath)) { folders = true }
                 SettingsDivider()
@@ -200,12 +193,17 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             SettingsLabel(tr("ДАННЫЕ И УПРАВЛЕНИЕ", "DATA AND CONTROL"))
             ExpandableSection(tr("Резервная копия чатов", "Chat backup"), revealBackup) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton({ backup.launch("SbandCode-chats.json") },
-                        enabled = brain.ready && !transferring && brain.sessions.isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth()) { Text(tr("Сохранить чаты", "Back up chats")) }
-                    FilledTonalButton({ restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-                        enabled = brain.ready && !transferring, modifier = Modifier.fillMaxWidth()) {
-                        Text(tr("Восстановить из копии", "Restore from backup"))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton({ backup.launch("SbandCode-chats.json") },
+                            enabled = brain.ready && !transferring && brain.sessions.isNotEmpty(),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = PaddingValues(6.dp)) {
+                            Text(tr("Сохранить", "Back up"))
+                        }
+                        FilledTonalButton({ restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                            enabled = brain.ready && !transferring, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(6.dp)) {
+                            Text(tr("Из копии", "Restore"))
+                        }
                     }
                     if (transferring) Text(tr("Обработка чатов…", "Processing chats…"))
                     transferMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -242,13 +240,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                         modifier = Modifier.fillMaxWidth()) { Text(tr("Удалить все чаты", "Delete all chats")) }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("SbandCode ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton({ uri.openUri("https://github.com/Afimin128899/SbandCode") }) { Text(tr("О приложении", "About")) }
-            }
-            Spacer(Modifier.height(24.dp))
+
             Column(Modifier.fillMaxWidth().graphitePanel().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(tr("О приложении", "About"), style = MaterialTheme.typography.labelLarge)
                 Text("SbandCode ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleLarge)
@@ -280,7 +272,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
 private fun SettingsLabel(text: String) {
     Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 7.dp, top = 17.dp, bottom = 1.dp))
+        modifier = Modifier.padding(start = 7.dp, top = 8.dp, bottom = 1.dp))
 }
 
 @Composable
@@ -292,7 +284,7 @@ private fun SettingsDivider() {
 @Composable
 private fun SettingsLink(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick)
-        .padding(horizontal = 18.dp, vertical = 18.dp),
+        .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
@@ -300,7 +292,7 @@ private fun SettingsLink(icon: ImageVector, title: String, detail: String, onCli
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(detail, style = MaterialTheme.typography.bodySmall,
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,

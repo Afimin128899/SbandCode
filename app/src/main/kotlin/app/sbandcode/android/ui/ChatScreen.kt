@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.AttachFile
@@ -1114,6 +1115,9 @@ private fun Composer(
                 },
                 trailingIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (!running && !canSend && !importing && editing == null) IconButton({ brain.screens.add("voice") }) {
+                            Icon(Icons.Filled.Mic, tr("Голосовой разговор", "Voice call"), tint = MaterialTheme.colorScheme.primary)
+                        }
                         if (running) IconButton(stop) { Icon(Icons.Filled.Stop, tr("Остановить", "Stop")) }
                         if (canSend) IconButton(send, enabled = !running || editing == null) {
                             Icon(Icons.AutoMirrored.Filled.Send, tr("Отправить", "Send"), tint = MaterialTheme.colorScheme.onSurface)
@@ -1141,17 +1145,9 @@ private fun Composer(
                 .padding(start = 18.dp, end = 18.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(tr("Добавить и настроить", "Add and configure"), style = MaterialTheme.typography.titleLarge)
-                    Text(tr("Файлы, проект и режим ответа", "Files, project and response mode"),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                IconButton({ onExtras(false) }) { Icon(Icons.Filled.Close, tr("Закрыть", "Close")) }
-            }
             if (editing == null) {
                 val actions = listOfNotNull(
-                    SheetAction(Icons.Filled.AttachFile, tr("Файлы", "Files")) {
+                    SheetAction(Icons.Filled.AttachFile, tr("Файл", "File")) {
                         onExtras(false); files.launch(arrayOf("*/*"))
                     },
                     SheetAction(Icons.Filled.AddPhotoAlternate, tr("Фото", "Photos"), enabled = model?.images == true) {
@@ -1161,12 +1157,8 @@ private fun Composer(
                         onExtras(false); brain.screens.add("planner")
                     },
                 )
-                Text(tr("ДЕЙСТВИЯ", "ACTIONS"), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.2.sp)
-                for (pair in actions.chunked(2)) Row(Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    for (action in pair) SheetActionCard(action, Modifier.weight(1f))
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (action in actions) SheetActionCard(action, Modifier.weight(1f))
                 }
                 if (model?.images != true) Text(tr("Фото недоступно: выбранная модель не принимает изображения.", "Photos unavailable: this model does not accept images."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1180,7 +1172,7 @@ private fun Composer(
                     if (plan != null) TextButton({ onExtras(false); plan() }) { Text(tr("План для этого сообщения", "Plan for this message")) }
                 }
             }
-            if (model != null) ResponseModes(brain, model, enabled = !running)
+            if (model != null) ExpandableSection(tr("Режим ответа", "Response mode")) { ResponseModes(brain, model, enabled = !running) }
             if (model != null && brain.isLocal(model)) {
                 Surface(onClick = { brain.setLocalTools(!brain.prefs.localTools) }, enabled = !running,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1208,13 +1200,12 @@ private data class SheetAction(val icon: ImageVector, val label: String, val ena
 
 @Composable
 private fun SheetActionCard(action: SheetAction, modifier: Modifier = Modifier) {
-    Surface(onClick = action.onClick, enabled = action.enabled, color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(16.dp), modifier = modifier.heightIn(min = 76.dp)) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(action.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-            Text(action.label, style = MaterialTheme.typography.labelLarge, maxLines = 2)
+    Column(modifier.clip(RoundedCornerShape(16.dp)).clickable(enabled = action.enabled, onClick = action.onClick)
+        .alpha(if (action.enabled) 1f else .45f).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(action.icon, null, Modifier.size(21.dp))
         }
+        Text(action.label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

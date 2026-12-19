@@ -1416,6 +1416,10 @@ class Brain(app: Application) : AndroidViewModel(app) {
                 paths.joinToString("\n") + "\n\n" + patch.take(12_000), "SbandCode commit draft")
             .lineSequence().first { it.isNotBlank() }.trim('"', '`').take(120)
 
+    suspend fun voiceReply(dialog: String) = askForDraft(folder(), "chat",
+        "Respond briefly in the speaker's language for audio playback. No tools.\n" + dialog,
+        "Voice", JSONArray().put(jsonOf("action" to "*", "resource" to "*", "effect" to "deny")))
+
     private suspend fun askForDraft(
         directory: File, agent: String, text: String, title: String, permissions: JSONArray? = null,
     ): String {
